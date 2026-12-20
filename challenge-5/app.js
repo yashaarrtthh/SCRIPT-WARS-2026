@@ -213,8 +213,10 @@ function getCanvasPoint(clientX, clientY) {
 
 function clampToCanvas(x, y, nodeType) {
   const w = getNodeWidth(nodeType);
-  const maxX = Math.max(0, el.canvas.clientWidth - w - 12);
-  const maxY = Math.max(0, el.canvas.clientHeight - NODE_H - 28);
+  const canvasW = el.canvas.clientWidth || 1400;
+  const canvasH = el.canvas.clientHeight || 900;
+  const maxX = Math.max(0, canvasW - w - 12);
+  const maxY = Math.max(0, canvasH - NODE_H - 28);
   return {
     x: Math.max(12, Math.min(maxX, x)),
     y: Math.max(12, Math.min(maxY, y)),
@@ -1628,8 +1630,68 @@ function bindEvents() {
   });
 }
 
+function mountSuiteNav(activeId) {
+  const mount = document.getElementById('sw-nav');
+  if (!mount) return;
+  const inSuite = /\/challenge-[1-5](\/|$)/.test(window.location.pathname || '');
+  if (!inSuite) {
+    document.documentElement.style.setProperty('--nav-height', '0px');
+    mount.remove();
+    return;
+  }
+  const items = [
+    { id: 'home', label: 'Dashboard', href: '../index.html', pts: '' },
+    { id: '5', label: 'GateCraft', href: '../challenge-5/index.html', pts: '400' },
+    { id: '4', label: 'LogStream', href: '../challenge-4/index.html', pts: '200' },
+    { id: '3', label: 'PortalTab', href: '../challenge-3/index.html', pts: '200' },
+    { id: '1', label: 'CadenceLock', href: '../challenge-1/index.html', pts: '100' },
+    { id: '2', label: 'PixelReplay', href: '../challenge-2/index.html', pts: '100' },
+  ];
+  const nav = document.createElement('nav');
+  nav.className = 'sw-nav';
+  nav.setAttribute('aria-label', 'Script Wars 2026 Navigation');
+  const brand = document.createElement('a');
+  brand.className = 'sw-nav__brand';
+  brand.href = '../index.html';
+  const mark = document.createElement('span');
+  mark.className = 'sw-nav__mark';
+  mark.textContent = 'SW';
+  const brandText = document.createElement('span');
+  brandText.textContent = 'Script Wars 2026';
+  brand.append(mark, brandText);
+  const links = document.createElement('div');
+  links.className = 'sw-nav__links';
+  for (const item of items) {
+    const a = document.createElement('a');
+    a.className = 'sw-nav__link' + (activeId === item.id ? ' is-active' : '');
+    a.href = item.href;
+    if (activeId === item.id) a.setAttribute('aria-current', 'page');
+    const lbl = document.createElement('span');
+    lbl.textContent = item.label;
+    a.appendChild(lbl);
+    if (item.pts) {
+      const pts = document.createElement('span');
+      pts.className = 'sw-nav__pts';
+      pts.textContent = item.pts;
+      a.appendChild(pts);
+    }
+    links.appendChild(a);
+  }
+  const meta = document.createElement('div');
+  meta.className = 'sw-nav__meta';
+  const dot = document.createElement('span');
+  dot.className = 'sw-nav__dot';
+  dot.setAttribute('aria-hidden', 'true');
+  const txt = document.createElement('span');
+  txt.textContent = '1000 PTS SUITE';
+  meta.append(dot, txt);
+  nav.append(brand, links, meta);
+  mount.replaceWith(nav);
+}
+
 // ---------- Boot ----------
 function init() {
+  mountSuiteNav('5');
   buildPalette();
   buildPresetSelect();
   loadPrefs();

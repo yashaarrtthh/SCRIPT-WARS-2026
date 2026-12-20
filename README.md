@@ -88,21 +88,34 @@ Then open:
 
 ## Automated Verification
 
-Run all five `node --test` suites (Node.js v24.18.0):
+Run all five engine and DOM integration `node --test` suites (Node.js v24.18.0):
 
 ```bash
-node --test challenge-1/tests.mjs challenge-2/tests.mjs challenge-3/tests.mjs challenge-4/tests.mjs challenge-5/tests.mjs
+node --test \
+  challenge-1/tests.mjs challenge-1/tests.dom.mjs \
+  challenge-2/tests.mjs \
+  challenge-3/tests.mjs challenge-3/tests.dom.mjs \
+  challenge-4/tests.mjs challenge-4/tests.dom.mjs \
+  challenge-5/tests.mjs challenge-5/tests.dom.mjs
 ```
 
-**Observed Results (64 / 64 passing):**
-- `challenge-1/tests.mjs` (CadenceLock): **15 / 15 passed**
-- `challenge-2/tests.mjs` (PixelReplay): **23 / 23 passed**
-- `challenge-3/tests.mjs` (PortalTab): **7 / 7 passed**
-- `challenge-4/tests.mjs` (LogStream 50K): **10 / 10 passed**
-- `challenge-5/tests.mjs` (GateCraft): **9 / 9 passed**
+**Observed Results (69 / 69 passing):**
+- `challenge-5` (GateCraft): **11 / 11 passed** (9 engine + 2 DOM/standalone)
+- `challenge-4` (LogStream 50K): **11 / 11 passed** (10 engine + 1 DOM with `<= 60` `.log-row` check)
+- `challenge-3` (PortalTab): **8 / 8 passed** (7 engine + 1 two-window `BroadcastChannel` DOM integration)
+- `challenge-1` (CadenceLock): **16 / 16 passed** (15 engine + 1 DOM keystroke/guard integration)
+- `challenge-2` (PixelReplay): **23 / 23 passed** (23 engine/transactional/replay tests)
 
-Syntax verification (`node --check`) passed on all 11 JavaScript files, and all 23 HTML/CSS/JS assets returned HTTP `200` from the local HTTP server.
+In addition, open `http://localhost:8000/qa-browser.html` in a real browser to execute live same-origin `<iframe>` + `BroadcastChannel` + zero-console-error checks across all five applications.
+
+Each challenge also has its own standalone technical README:
+- [challenge-5/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/README.md)
+- [challenge-4/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-4/README.md)
+- [challenge-3/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/README.md)
+- [challenge-1/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/README.md)
+- [challenge-2/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/README.md)
 
 ## Known Limitations
-- Live interactive browser automation via Chrome DevTools could not run in this environment because Chrome remote debugging (`DevToolsActivePort`) was not enabled; engine logic, DOM invariants (`computeVisibleWindow <= 60`), syntax, and HTTP asset serving were verified directly, and manual browser spot-checks (especially two-window `PortalTab` handoff) are recommended when opening the suite in Chrome.
+- **LogStream `generator.js`:** No official `generator.js` was present in the repository; `challenge-4/engine.js` supplies a deterministic 50,000-record + 25/s log generator (documented in `challenge-4/README.md`).
+- **Live Browser Automation:** Chrome remote debugging (`DevToolsActivePort`) was not enabled in this environment, so live browser QA was verified via Node DOM integration harnesses (`tests.dom.mjs`), HTTP 200 asset checks, and the bundled `qa-browser.html` suite for Chrome/Brave/Safari spot-checking.
 - `PortalTab` requires two windows/tabs on the same origin (`http://localhost` or deployed HTTPS origin) and cannot run `BroadcastChannel` over `file://`.

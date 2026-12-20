@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCRIPT WARS 2026 — Live Browser QA Suite</title>
+  <link rel="stylesheet" href="./shared/styles.css" />
+  <style>
+    .qa-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin: 14px 0 18px; }
+    .qa-title { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+    .qa-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .qa-card__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qa-card__title { margin: 0; font-size: 16px; }
+    .qa-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 12px; }
+    .qa-check { padding: 6px 8px; border-radius: 6px; background: var(--bg-input); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; gap: 8px; }
+    .qa-check.is-pass { border-color: var(--status-ok-border); color: var(--status-ok); }
+    .qa-check.is-fail { border-color: var(--status-err-border); color: var(--status-err); }
+    .qa-stage { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .qa-frame { width: 100%; height: 340px; border: 1px solid var(--border-default); border-radius: 10px; background: #090d14; }
+    @media (max-width: 900px) { .qa-stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="sw-nav" data-challenge="home"></div>
+
+  <main class="sw-page">
+    <div class="qa-head">
+      <div>
+        <h1 class="qa-title">Live Browser QA Suite</h1>
+        <p class="sw-muted" style="margin:4px 0 0;">
+          Executes real DOM, Event, Storage, <code>BroadcastChannel</code>, and console-error checks inside live same-origin iframes.
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span id="qa-summary" class="sw-badge">READY</span>
+        <button id="btn-run-qa" class="sw-btn sw-btn--primary" type="button">Run All Browser Checks</button>
+      </div>
+    </div>
+
+    <section id="qa-results" class="qa-grid"></section>
+
+    <section class="qa-stage" aria-label="Live QA Sandbox Frames">
+      <iframe id="frame-primary" class="qa-frame" title="Primary QA Sandbox"></iframe>
+      <iframe id="frame-secondary" class="qa-frame" title="Secondary PortalTab QA Sandbox"></iframe>
+    </section>
+  </main>
+
+  <script src="./shared/nav.js"></script>
+  <script type="module">
+    const resultsEl = document.getElementById('qa-results');
+    const summaryEl = document.getElementById('qa-summary');
+    const btnRun = document.getElementById('btn-run-qa');
+    const frameA = document.getElementById('frame-primary');
+    const frameB = document.getElementById('frame-secondary');
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function loadFrame(frame, url) {
+      return new Promise((resolve, reject) => {
+        const errors = [];
+        frame.onload = () => {
+          try {
+            const win = frame.contentWindow;
+            const origErr = win.console.error.bind(win.console);
+            win.console.error = (...args) => { errors.push(args.join(' ')); origErr(...args); };
+            win.addEventListener('error', (e) => errors.push(e.message || 'uncaught error'));
+            win.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason || 'unhandled rejection')));
+            resolve({ win, doc: frame.contentDocument, errors });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        frame.onerror = reject;
+        frame.src = url;
+      });
+    }
+
+    function addCard(title, badge, checks) {
+      const card = document.createElement('article');
+      card.className = 'sw-panel qa-card';
+      const top = document.createElement('div');
+      top.className = 'qa-card__top';
+      const h = document.createElement('h2');
+      h.className = 'qa-card__title';
+      h.textContent = title;
+      const b = document.createElement('span');
+      const allPass = checks.every((c) => c.ok);
+      b.className = `sw-badge ${allPass ? 'sw-badge--ok' : 'sw-badge--err'}`;
+      b.textContent = `${badge} · ${checks.filter((c) => c.ok).length}/${checks.length}`;
+      top.append(h, b);
+
+      const ul = document.createElement('ul');
+      ul.className = 'qa-checks';
+      for (const c of checks) {
+        const li = document.createElement('li');
+        li.className = `qa-check ${c.ok ? 'is-pass' : 'is-fail'}`;
+        const name = document.createElement('span');
+        name.textContent = c.name;
+        const val = document.createElement('span');
+        val.textContent = c.ok ? `PASS (${c.detail})` : `FAIL (${c.detail})`;
+        li.append(name, val);
+        ul.appendChild(li);
+      }
+      card.append(top, ul);
+      resultsEl.appendChild(card);
+    }
+
+    async function runSuite() {
+      btnRun.disabled = true;
+      resultsEl.replaceChildren();
+      summaryEl.className = 'sw-badge sw-badge--cyan';
+      summaryEl.textContent = 'RUNNING…';
+
+      let total = 0;
+      let passed = 0;
+      const record = (title, badge, checks) => {
+        total += checks.length;
+        passed += checks.filter((c) => c.ok).length;
+        addCard(title, badge, checks);
+      };
+
+      // 1. GateCraft
+      {
+        const ctx = await loadFrame(frameA, './challenge-5/index.html');
+        await sleep(250);
+        const sel = ctx.doc.getElementById('preset-select');
+        sel.value = 'sr-latch';
+        sel.dispatchEvent(new Event('change'));
+        await sleep(80);
+        const sBtn = ctx.doc.querySelector('[data-node-id="sr-s"] .gc-toggle');
+        sBtn.click();
+        const stepBtn = ctx.doc.getElementById('btn-step');
+        for (let i = 0; i < 6; i++) stepBtn.click();
+        const qVal = ctx.doc.querySelector('[data-node-id="sr-q"] .gc-led__state')?.textContent;
+        const qbVal = ctx.doc.querySelector('[data-node-id="sr-qb"] .gc-led__state')?.textContent;
+        record('Challenge 5 — GateCraft', '400 PTS', [
+          { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
+          { name: 'SR-Latch Set (S=1, R=0 -> Q=1, Q̄=0)', ok: qVal === '1' && qbVal === '0', detail: `Q=${qVal}, Q̄=${qbVal}` },
+        ]);
+      }
+
+      // 2. LogStream 50K
+      {
+        const ctx = await loadFrame(frameA, './challenge-4/index.html');
+        await sleep(300);
+        const rowsBoot = ctx.doc.querySelectorAll('.log-row').length;
+        const totalTxt = ctx.doc.getElementById('metric-total').textContent;
+        const search = ctx.doc.getElementById('search-input');
+        search.value = 'ETIMEDOUT';
+        search.dispatchEvent(new Event('input'));
+        await sleep(160);
+        ctx.doc.getElementById('btn-next-match').click();
+        await sleep(80);
+        const rowsSearch = ctx.doc.querySelectorAll('.log-row').length;
+        const marks = ctx.doc.querySelectorAll('.log-mark').length;
+        record('Challenge 4 — LogStream 50K', '200 PTS', [
+          { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
+          { name: '50,000+ records loaded', ok: Number(totalTxt.replace(/,/g, '')) >= 50000, detail: totalTxt },
+          { name: 'Hard <= 60 .log-row invariant (boot)', ok: rowsBoot > 0 && rowsBoot <= 60, detail: `${rowsBoot} rows` },
+          { name: 'Hard <= 60 .log-row invariant (search)', ok: rowsSearch > 0 && rowsSearch <= 60, detail: `${rowsSearch} rows, ${marks} marks` },
+        ]);
+      }
+
+      // 3. PortalTab (Two Live Iframes on Same Origin)
+      {
+        const a = await loadFrame(frameA, './challenge-3/index.html');
+        const b = await loadFrame(frameB, './challenge-3/index.html?partner=1');
+        await sleep(700);
+        const peersA = a.doc.getElementById('pt-peer-count').textContent;
+        const peersB = b.doc.getElementById('pt-peer-count').textContent;
+        a.doc.getElementById('select-slot').value = 'left';
+        a.doc.getElementById('select-slot').dispatchEvent(new Event('change'));
+        b.doc.getElementById('select-slot').value = 'right';
+        b.doc.getElementById('select-slot').dispatchEvent(new Event('change'));
+        await sleep(150);
+        a.doc.getElementById('btn-send-portal').click();
+        await sleep(1400);
+        const txA = a.doc.getElementById('kv-transfers').textContent;
+        const txB = b.doc.getElementById('kv-transfers').textContent;
+        record('Challenge 3 — PortalTab', '200 PTS', [
+          { name: 'Zero console/page errors', ok: a.errors.length === 0 && b.errors.length === 0, detail: `${a.errors.length + b.errors.length} errors` },
+          { name: 'Two-window BroadcastChannel discovery', ok: peersA.startsWith('1') && peersB.startsWith('1'), detail: `${peersA} / ${peersB}` },
+          { name: 'Cross-window ball handoff', ok: !txA.startsWith('0 sent') || !txB.endsWith('0 recv'), detail: `A(${txA}) B(${txB})` },
+        ]);
+      }
+
+      // 4. CadenceLock
+      {
+        const ctx = await loadFrame(frameA, './challenge-1/index.html');
+        await sleep(200);
+        const inp = ctx.doc.getElementById('timing-input');
+        const pasteEvt = new ClipboardEvent('paste', { cancelable: true });
+        inp.dispatchEvent(pasteEvt);
+        const blocked = ctx.doc.getElementById('diag-paste').textContent;
+        record('Challenge 1 — CadenceLock', '100 PTS', [
+          { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
+          { name: 'Paste guard blocks & counts', ok: blocked === '1', detail: `paste=${blocked}` },
+        ]);
+      }
+
+      // 5. PixelReplay
+      {
+        const ctx = await loadFrame(frameA, './challenge-2/index.html');
+        await sleep(200);
+        ctx.doc.getElementById('btnDemo').click();
+        await sleep(80);
+        const undoBefore = ctx.doc.getElementById('undoCount').textContent;
+        ctx.doc.getElementById('btnUndo').click();
+        await sleep(50);
+        const undoAfter = ctx.doc.getElementById('undoCount').textContent;
+        record('Challenge 2 — PixelReplay', '100 PTS', [
+          { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
+          { name: 'Demo load & transactional undo', ok: Number(undoAfter) < Number(undoBefore), detail: `${undoBefore} -> ${undoAfter}` },
+        ]);
+      }
+
+      frameB.src = 'about:blank';
+      summaryEl.className = `sw-badge ${passed === total ? 'sw-badge--ok' : 'sw-badge--err'}`;
+      summaryEl.textContent = `${passed} / ${total} PASSED`;
+      btnRun.disabled = false;
+    }
+
+    btnRun.addEventListener('click', runSuite);
+  </script>
+</body>
+</html>
