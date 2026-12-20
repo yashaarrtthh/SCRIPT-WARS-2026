@@ -226,6 +226,23 @@ test('GateCraft: presets load and compute expected outputs (Half Adder, Full Add
   assert.equal(mux.getNodeState('mx-out').value, 0);
 });
 
+test('GateCraft: AND Logic starter preset responds to both input switches', () => {
+  const engine = new CircuitEngine();
+  const result = engine.importData(getPreset('and-logic').data);
+  assert.equal(result.ok, true);
+
+  engine.settle(8);
+  assert.equal(engine.getNodeState('and-out').value, 0);
+
+  engine.setInputValue('and-a', 1);
+  engine.settle(8);
+  assert.equal(engine.getNodeState('and-out').value, 0);
+
+  engine.setInputValue('and-b', 1);
+  engine.settle(8);
+  assert.equal(engine.getNodeState('and-out').value, 1);
+});
+
 test('GateCraft: strict JSON schema validation rejects malformed or inconsistent circuits', () => {
   assert.equal(validateCircuitSchema('{bad json', { allowString: true }).ok, false);
   assert.equal(validateCircuitSchema(null).ok, false);
@@ -275,6 +292,25 @@ test('GateCraft: strict JSON schema validation rejects malformed or inconsistent
   assert.equal(getPinDirection('AND', 'a'), 'input');
   assert.equal(NODE_TYPES.includes('XOR'), true);
   assert.ok(NODE_DEFS.NOT);
+});
+
+test('GateCraft: failed import wiring leaves the existing circuit untouched', () => {
+  const engine = new CircuitEngine();
+  engine.addNode('INPUT', { id: 'existing-input', value: 1 });
+  engine.addNode('OUTPUT', { id: 'existing-output' });
+  const before = engine.exportJSON();
+  const addWire = CircuitEngine.prototype.addWire;
+  CircuitEngine.prototype.addWire = () => ({ ok: false, error: 'staged wire rejected' });
+
+  let result;
+  try {
+    result = engine.importData(getPreset('half-adder').data);
+  } finally {
+    CircuitEngine.prototype.addWire = addWire;
+  }
+
+  assert.equal(result.ok, false);
+  assert.equal(engine.exportJSON(), before);
 });
 
 test('GateCraft: engine.js contains zero DOM references', () => {

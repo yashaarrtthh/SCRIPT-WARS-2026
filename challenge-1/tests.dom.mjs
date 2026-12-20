@@ -206,7 +206,7 @@ test('CadenceLock DOM Integration: guards, backspace sync, 3-sample enrollment, 
     const inp = env.doc.getElementById('timing-input');
 
     assert.equal(env.consoleErrors.length, 0);
-    assert.match(env.doc.getElementById('mode-badge').textContent, /ENROLLMENT · 1\/3/);
+    assert.match(env.doc.getElementById('mode-badge').textContent, /SAMPLE 1 OF 3/);
 
     // 1. Paste & Drop blocking
     const pasteEvt = inp.dispatchEvent({ type: 'paste' });
@@ -239,10 +239,17 @@ test('CadenceLock DOM Integration: guards, backspace sync, 3-sample enrollment, 
     const phrase = 'script wars 2026';
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       env.typePhrase(phrase, 80 + attempt * 2, 130 + attempt * 3);
+      if (attempt === 1) {
+        assert.notEqual(
+          env.doc.getElementById('rhythm-wave-path').getAttribute('d'),
+          'M0 94 C120 94 130 72 250 88 S380 116 500 91 S640 68 750 90 S890 110 1000 82'
+        );
+        assert.match(env.doc.getElementById('wave-state').textContent, /HEARD/);
+      }
       env.doc.getElementById('btn-submit').click();
     }
 
-    assert.match(env.doc.getElementById('mode-badge').textContent, /VERIFICATION/);
+    assert.match(env.doc.getElementById('mode-badge').textContent, /READY TO VERIFY/);
     assert.ok(env.storageMap.has('sw2026:cadencelock:v1'));
 
     // 4. Verify matching attempt -> ACCESS GRANTED

@@ -85,6 +85,9 @@ const el = {
   liveDwell: document.getElementById('live-dwell'),
   liveFlight: document.getElementById('live-flight'),
   liveElapsed: document.getElementById('live-elapsed'),
+  rhythmWavePath: document.getElementById('rhythm-wave-path'),
+  rhythmWaveEcho: document.getElementById('rhythm-wave-echo'),
+  waveState: document.getElementById('wave-state'),
 
   btnSubmit: document.getElementById('btn-submit'),
   btnClearSample: document.getElementById('btn-clear-sample'),
@@ -145,6 +148,45 @@ function formatTime(iso) {
   } catch {
     return '—';
   }
+}
+
+function renderRhythmWave() {
+  const events = state.recorder.events.slice(-24);
+  if (!el.rhythmWavePath) return;
+  if (events.length === 0) {
+    el.rhythmWavePath.setAttribute('d', 'M0 94 C120 94 130 72 250 88 S380 116 500 91 S640 68 750 90 S890 110 1000 82');
+    el.rhythmWaveEcho?.setAttribute('d', 'M0 104 C120 104 130 88 250 99 S380 125 500 104 S640 83 750 102 S890 119 1000 96');
+    if (el.waveState) el.waveState.textContent = 'LISTENING';
+    return;
+  }
+
+  const buildPath = (values) => {
+    const points = values.map((value, index) => ({
+      x: 20 + (values.length === 1 ? 480 : index * 960 / (values.length - 1)),
+      y: 138 - clamp(value, 0, 360) / 360 * 104,
+    }));
+    let path = `M 0 90 L ${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length; i += 1) {
+      const previous = points[i - 1];
+      const current = points[i];
+      const span = (current.x - previous.x) * 0.42;
+      path += ` C ${previous.x + span} ${previous.y}, ${current.x - span} ${current.y}, ${current.x} ${current.y}`;
+    }
+    return `${path} L 1000 90`;
+  };
+
+  const dwell = events.map((event) => event.dwell ?? state.recorder.lastDwell ?? 70);
+  const flight = events.map((event, index) => {
+    if (index === 0) return 70;
+    return Math.max(0, event.downTime - events[index - 1].downTime);
+  });
+  el.rhythmWavePath.setAttribute('d', buildPath(dwell));
+  el.rhythmWaveEcho?.setAttribute('d', buildPath(flight));
+  if (el.waveState) el.waveState.textContent = `HEARD ${typedLenLabel(state.recorder.events.length)}`;
+}
+
+function typedLenLabel(count) {
+  return String(count).padStart(2, '0');
 }
 
 function getColors() {
@@ -253,10 +295,10 @@ function loadFromStorage() {
 function renderStorageBadge() {
   if (state.profile) {
     el.storageBadge.className = 'sw-badge sw-badge--ok';
-    el.storageBadge.textContent = `PROFILE SAVED (${state.profile.sampleCount}/${REQUIRED_ENROLLMENT_SAMPLES})`;
+    el.storageBadge.textContent = 'RHYTHM SAVED';
   } else if (state.enrollmentSamples.length > 0) {
     el.storageBadge.className = 'sw-badge sw-badge--warn';
-    el.storageBadge.textContent = `DRAFT ${state.enrollmentSamples.length}/${REQUIRED_ENROLLMENT_SAMPLES}`;
+    el.storageBadge.textContent = 'DRAFT SAVED';
   } else {
     el.storageBadge.className = 'sw-badge';
     el.storageBadge.textContent = 'NO PROFILE SAVED';
@@ -284,6 +326,7 @@ function renderLiveReadouts() {
   el.liveSync.textContent = `${evLen} / ${typedLen}`;
   el.liveDwell.textContent = state.recorder.lastDwell !== null ? `${round(state.recorder.lastDwell, 1)} ms` : '—';
   el.liveFlight.textContent = state.recorder.lastFlight !== null ? `${round(state.recorder.lastFlight, 1)} ms` : '—';
+  renderRhythmWave();
 
   if (evLen >= 1 && state.recorder.lastDownTime !== null) {
     const start = state.recorder.events[0].downTime;
@@ -363,19 +406,19 @@ function renderWorkflowUI() {
         : label === 'DENIED'
           ? 'sw-badge sw-badge--err'
           : 'sw-badge sw-badge--cyan';
-    el.modeBadge.textContent = `VERIFICATION · ${label}`;
-    el.guideModeLabel.textContent = 'Type Passphrase to Authenticate';
+    el.modeBadge.textContent = label === 'GRANTED' ? 'RHYTHM RECOGNISED' : label === 'DENIED' ? 'TRY AGAIN' : 'READY TO VERIFY';
+    el.guideModeLabel.textContent = 'Type your passphrase to verify';
     el.btnSubmit.textContent = 'Verify Attempt';
     el.captureHint.innerHTML =
-      'Type the enrolled passphrase and press <strong>Enter</strong> to verify. Adjust the threshold slider anytime to re-evaluate immediately.';
+      'Type the phrase as you normally would, then record your attempt.';
   } else {
     const nextIdx = Math.min(enrolledCount + 1, REQUIRED_ENROLLMENT_SAMPLES);
     el.modeBadge.className = 'sw-badge sw-badge--cyan';
-    el.modeBadge.textContent = `ENROLLMENT · ${nextIdx}/${REQUIRED_ENROLLMENT_SAMPLES}`;
+    el.modeBadge.textContent = `SAMPLE ${nextIdx} OF ${REQUIRED_ENROLLMENT_SAMPLES}`;
     el.guideModeLabel.textContent = `Type Sample ${nextIdx} of ${REQUIRED_ENROLLMENT_SAMPLES}`;
     el.btnSubmit.textContent = `Record Sample ${nextIdx}/${REQUIRED_ENROLLMENT_SAMPLES}`;
     el.captureHint.innerHTML =
-      'Type naturally without pasting. Press <strong>Enter</strong> after each sample. All 3 samples must match the passphrase exactly.';
+      'Type naturally, then record each sample. Your keystrokes stay in this browser.';
   }
 
   // Enrollment samples summary list
@@ -431,9 +474,11 @@ function renderVerdict() {
   el.verdictCard.classList.remove('is-granted', 'is-denied');
 
   if (!state.profile) {
-    el.verdictBadge.textContent = 'AWAITING ENROLLMENT';
+    el.verdictBadge.textContent = state.enrollmentSamples.length ? 'RHYTHM TAKING SHAPE' : 'READY WHEN YOU ARE';
     el.verdictScore.textContent = '—';
-    el.verdictReason.textContent = `Record ${REQUIRED_ENROLLMENT_SAMPLES - state.enrollmentSamples.length} more passphrase sample(s) to build your statistical rhythm profile.`;
+    el.verdictReason.textContent = state.enrollmentSamples.length
+      ? `One more natural sample to go.`
+      : 'Complete three samples to teach CadenceLock your natural rhythm.';
     el.subDwellVal.textContent = '—';
     el.subFlightVal.textContent = '—';
     el.subRhythmVal.textContent = '—';
@@ -452,7 +497,7 @@ function renderVerdict() {
   if (!state.activeAttempt) {
     el.verdictBadge.textContent = 'READY TO VERIFY';
     el.verdictScore.textContent = '—';
-    el.verdictReason.textContent = `Profile enrolled with ${state.profile.sampleCount} samples. Type "${state.profile.passphrase}" above to authenticate against the ${state.threshold}% threshold.`;
+    el.verdictReason.textContent = 'Your rhythm is ready. Type the phrase naturally to see how closely it matches.';
     el.subDwellVal.textContent = '—';
     el.subFlightVal.textContent = '—';
     el.subRhythmVal.textContent = '—';

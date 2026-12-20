@@ -29,7 +29,7 @@ Interactive pure-vanilla digital logic circuit editor and double-buffered tick s
 
 - **Wiring Rules (`validateWire`):** Rejects `MISSING_NODE`, `OUTPUT_TO_OUTPUT`, `INPUT_TO_INPUT`, `REVERSED_DIRECTION`, `INVALID_PIN` (via `getPinDirection(nodeType, pinName)`), direct same-node `SELF_LOOP`, `DUPLICATE_WIRE`, and `INPUT_ALREADY_DRIVEN` (enforced in `O(1)` using `this.inputDriverMap` keyed by `pinKey(toNodeId, toPin)`). Multi-node feedback cycles remain permitted.
 - **Deletion Cleanup (`deleteNode` / `deleteWire`):** `deleteNode(nodeId)` collects all wires where `wire.from.nodeId === nodeId || wire.to.nodeId === nodeId`, calls `deleteWire(wireId)` to remove them from `this.wires`, `this.inputDriverMap`, `currentState.wireValues`, and `nextState.wireValues`, and removes the node's state from both buffers—freeing previously driven input pins for rewiring.
-- **Strict Import Validation (`validateCircuitSchema` & `importData`):** Checks JSON syntax, plain-object structure, `SCHEMA_ID` (`"gatecraft-circuit"`), `SCHEMA_VERSION` (`1`), finite coordinates, valid `NODE_TYPES` (`INPUT`, `OUTPUT`, `AND`, `OR`, `NOT`, `XOR`), unique node/wire IDs, valid pin directions, no self-loops, no dangling wire endpoints, and no duplicate drivers on an input pin. `importData()` validates the entire payload before calling `this.clear()`, so failed imports leave the active circuit untouched.
+- **Strict Import Validation (`validateCircuitSchema` & `importData`):** Checks JSON syntax, plain-object structure, `SCHEMA_ID` (`"gatecraft-circuit"`), `SCHEMA_VERSION` (`1`), finite coordinates, valid `NODE_TYPES` (`INPUT`, `OUTPUT`, `AND`, `OR`, `NOT`, `XOR`), unique node/wire IDs, valid pin directions, no self-loops, no dangling wire endpoints, and no duplicate drivers on an input pin. `importData()` builds nodes and wires in a staging `CircuitEngine`; only after every wire succeeds does it swap the staged state into the active engine.
 
 ---
 
@@ -63,3 +63,10 @@ Observed output (Node v24.18.0):
 ## Known Limitations
 - Automated DOM tests run in a lightweight Node DOM/SVG harness (`tests.dom.mjs`); real-browser pointer-drag pixel geometry should also be spot-checked in `qa-browser.html` or directly at `challenge-5/index.html`.
 - `localStorage` persistence degrades gracefully to in-memory state if storage quota is exceeded or disabled.
+
+## Official README Questions
+
+1. **Two ticks of the SR-Latch:** `CircuitEngine.tick()` reads every node's inputs from `currentState`, computes into `nextState`, updates wire signals from the new outputs, then swaps the buffers. The first tick evaluates the latch from the prior S/R and feedback values; the second reads the first tick's settled outputs. Writing directly into live wire values would make later gates observe earlier gates' new values in the same pass, making feedback results depend on node iteration order instead of a coherent tick.
+2. **Deleting a gate and importing IDs:** `deleteNode()` finds every incident wire and removes them via `deleteWire()`, clearing `wires`, `inputDriverMap`, both buffers' wire values, and the deleted node's buffer entries. Import validates and builds a temporary engine before replacing the current circuit, so any failed wire leaves the existing circuit unchanged. After success, `_idSeq` and `_wireSeq` are advanced; ID generation also checks existing maps before accepting an ID.
+
+The official brief requests a genuine screenshot or short recording. No image or recording was present in the supplied repository; add evidence captured from the final deployed page before submission.

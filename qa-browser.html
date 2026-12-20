@@ -136,7 +136,7 @@
         for (let i = 0; i < 6; i++) stepBtn.click();
         const qVal = ctx.doc.querySelector('[data-node-id="sr-q"] .gc-led__state')?.textContent;
         const qbVal = ctx.doc.querySelector('[data-node-id="sr-qb"] .gc-led__state')?.textContent;
-        record('Challenge 5 — GateCraft', '400 PTS', [
+        record('Challenge 5 — GateCraft', 'GATECRAFT', [
           { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
           { name: 'SR-Latch Set (S=1, R=0 -> Q=1, Q̄=0)', ok: qVal === '1' && qbVal === '0', detail: `Q=${qVal}, Q̄=${qbVal}` },
         ]);
@@ -156,7 +156,7 @@
         await sleep(80);
         const rowsSearch = ctx.doc.querySelectorAll('.log-row').length;
         const marks = ctx.doc.querySelectorAll('.log-mark').length;
-        record('Challenge 4 — LogStream 50K', '200 PTS', [
+        record('Challenge 4 — LogStream 50K', 'LOGSTREAM', [
           { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
           { name: '50,000+ records loaded', ok: Number(totalTxt.replace(/,/g, '')) >= 50000, detail: totalTxt },
           { name: 'Hard <= 60 .log-row invariant (boot)', ok: rowsBoot > 0 && rowsBoot <= 60, detail: `${rowsBoot} rows` },
@@ -187,7 +187,7 @@
           txA = a.doc.getElementById('kv-transfers').textContent;
           txB = b.doc.getElementById('kv-transfers').textContent;
         }
-        record('Challenge 3 — PortalTab', '200 PTS', [
+        record('Challenge 3 — PortalTab', 'PORTALTAB', [
           { name: 'Zero console/page errors', ok: a.errors.length === 0 && b.errors.length === 0, detail: `${a.errors.length + b.errors.length} errors` },
           { name: 'Two-window BroadcastChannel discovery', ok: Number.parseInt(peersA, 10) > 0 && Number.parseInt(peersB, 10) > 0, detail: `${peersA} / ${peersB}` },
           { name: 'Cross-window ball handoff', ok: sentByA() > 0 && receivedByB() > 0, detail: `A(${txA}) B(${txB})` },
@@ -202,7 +202,7 @@
         const pasteEvt = new ClipboardEvent('paste', { cancelable: true });
         inp.dispatchEvent(pasteEvt);
         const blocked = ctx.doc.getElementById('diag-paste').textContent;
-        record('Challenge 1 — CadenceLock', '100 PTS', [
+        record('Challenge 1 — CadenceLock', 'CADENCELOCK', [
           { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
           { name: 'Paste guard blocks & counts', ok: blocked === '1', detail: `paste=${blocked}` },
         ]);
@@ -218,9 +218,14 @@
         ctx.doc.getElementById('undoBtn').click();
         await sleep(50);
         const undoAfter = ctx.doc.getElementById('undoDepthVal').textContent;
-        record('Challenge 2 — PixelReplay', '100 PTS', [
+        const grid = ctx.doc.getElementById('pixelGrid');
+        const cellCount = grid.querySelectorAll('[role="gridcell"][data-index]').length;
+        const gridColumns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        record('Challenge 2 — PixelReplay', 'PIXELREPLAY', [
           { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
           { name: 'Demo load & transactional undo', ok: Number(undoAfter) < Number(undoBefore), detail: `${undoBefore} -> ${undoAfter}` },
+          { name: 'Exact 16×16 DOM grid', ok: cellCount === 256 && gridColumns === 16, detail: `${cellCount} cells · ${gridColumns} columns` },
+          { name: 'No canvas renderer', ok: ctx.doc.querySelectorAll('canvas').length === 0, detail: `${ctx.doc.querySelectorAll('canvas').length} canvases` },
         ]);
       }
 

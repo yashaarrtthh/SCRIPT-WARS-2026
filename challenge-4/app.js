@@ -192,7 +192,7 @@ class LogStreamApp {
     // Scroll & render coalescing state
     this.autoScroll = true;
     this.unseenWhilePaused = 0;
-    this.programmaticScroll = false;
+    this.programmaticScrollTop = null;
     this.rafId = 0;
     this.needsRender = false;
     this.selectedLogId = -1;
@@ -228,10 +228,13 @@ class LogStreamApp {
     this.viewport.addEventListener(
       'scroll',
       () => {
-        if (this.programmaticScroll) {
-          this.programmaticScroll = false;
-          this.scheduleRender();
-          return;
+        if (this.programmaticScrollTop !== null) {
+          const expectedTop = this.programmaticScrollTop;
+          this.programmaticScrollTop = null;
+          if (Math.abs(this.viewport.scrollTop - expectedTop) <= 1) {
+            this.scheduleRender();
+            return;
+          }
         }
         const distFromBottom =
           this.viewport.scrollHeight - this.viewport.clientHeight - this.viewport.scrollTop;
@@ -257,6 +260,23 @@ class LogStreamApp {
       this.resizeObserver.observe(this.viewport);
     }
     window.addEventListener('resize', () => this.scheduleRender(), { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.stopStream();
+        if (this.pendingBatch.length > 0) this.renderFrame();
+      } else if (this.streamEnabled) {
+        this.startStream();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      this.stopStream();
+      this.resizeObserver?.disconnect();
+      clearTimeout(this.searchDebounceTimer);
+      if (this.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      }
+    }, { once: true });
 
     // Search controls
     this.searchInput.addEventListener('input', () => {
@@ -417,7 +437,7 @@ class LogStreamApp {
   }
 
   startStream() {
-    if (this.streamTimer !== null) return;
+    if (this.streamTimer !== null || document.visibilityState === 'hidden') return;
     this.lastTickTs = performance.now();
     this.streamTimer = setInterval(() => this.onStreamTick(), STREAM_TICK_MS);
   }
@@ -540,15 +560,13 @@ class LogStreamApp {
       total,
       align,
     );
-    this.programmaticScroll = true;
-    this.viewport.scrollTop = targetScroll;
+    this.setProgrammaticScrollTop(targetScroll);
   }
 
   jumpToTop() {
     this.autoScroll = false;
     this.syncAutoScrollUI();
-    this.programmaticScroll = true;
-    this.viewport.scrollTop = 0;
+    this.setProgrammaticScrollTop(0);
     this.scheduleRender();
   }
 
@@ -564,10 +582,17 @@ class LogStreamApp {
   scrollToBottomProgrammatic() {
     const totalHeight = this.store.filteredCount * ROW_HEIGHT;
     const maxScroll = Math.max(0, totalHeight - this.viewport.clientHeight);
-    if (Math.abs(this.viewport.scrollTop - maxScroll) > 0.5) {
-      this.programmaticScroll = true;
-      this.viewport.scrollTop = maxScroll;
+    this.setProgrammaticScrollTop(maxScroll);
+  }
+
+  setProgrammaticScrollTop(scrollTop) {
+    const target = Math.max(0, scrollTop);
+    if (Math.abs(this.viewport.scrollTop - target) <= 0.5) {
+      this.programmaticScrollTop = null;
+      return;
     }
+    this.programmaticScrollTop = target;
+    this.viewport.scrollTop = target;
   }
 
   /**
@@ -584,6 +609,14 @@ class LogStreamApp {
       this.pendingBatch = [];
       const res = this.store.appendBatch(batch);
       batchFlushed = true;
+      if (
+        res.pruned > 0 &&
+        this.selectedLogId >= 0 &&
+        this.store.logs.length > 0 &&
+        this.selectedLogId < this.store.logs[0].id
+      ) {
+        this.closeInspector();
+      }
 
       if (!this.autoScroll && res.filteredAppended > 0) {
         this.unseenWhilePaused += res.filteredAppended;

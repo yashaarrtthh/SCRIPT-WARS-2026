@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LogStream 50K — Script Wars 2026</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="../shared/motion.css" />
+  <link rel="stylesheet" href="../shared/challenge-theme.css?v=9" />
+  <link rel="stylesheet" href="../shared/arctic-atmosphere.css?v=1" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div id="sw-nav" data-challenge="4"></div>
@@ -17,7 +19,7 @@
       <div class="ls-brand">
         <span class="ls-pulse" id="stream-pulse" aria-hidden="true"></span>
         <h1 class="ls-title">LogStream 50K</h1>
-        <span class="ls-subtitle">Fixed-height virtualized pool &middot; 25 logs/s</span>
+        <span class="ls-subtitle">A live log desk · fast to scan, even at 50,000 lines</span>
       </div>
 
       <div class="ls-metrics" role="status" aria-live="polite" aria-atomic="false">
@@ -188,9 +190,11 @@
       </div>
       <pre class="ls-inspector__msg" id="inspector-msg"></pre>
     </aside>
+
   </main>
 
   <script src="../shared/nav.js"></script>
+  <script src="../shared/arctic-atmosphere.js?v=4"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

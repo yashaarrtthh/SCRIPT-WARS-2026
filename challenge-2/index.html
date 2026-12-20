@@ -7,7 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
     <link rel="stylesheet" href="../shared/styles.css" />
     <link rel="stylesheet" href="../shared/motion.css" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="../shared/challenge-theme.css?v=9" />
+    <link rel="stylesheet" href="../shared/arctic-atmosphere.css?v=1" />
+    <link rel="stylesheet" href="./styles.css?v=6" />
   </head>
   <body>
     <div id="sw-nav" data-challenge="2"></div>
@@ -18,11 +20,10 @@
         <div class="pr-header__identity">
           <div class="pr-header__title-row">
             <h1 class="pr-header__title">PixelReplay</h1>
-            <span class="sw-badge sw-badge--cyan">100 PTS</span>
             <span class="sw-badge" id="statusBadge">Ready</span>
           </div>
           <p class="pr-header__sub">
-            16×16 transactional pixel editor with Bresenham stroke interpolation, branching undo/redo history, and non-destructive animated replay.
+            A small winter workshop for pixel-sized stories. Paint, branch, undo and replay every detail.
           </p>
         </div>
 
@@ -117,7 +118,7 @@
                     type="color"
                     id="customColorInput"
                     class="pr-color-input"
-                    value="#22d3ee"
+                    value="#d3f36b"
                     aria-label="Custom pixel color"
                   />
                 </div>
@@ -126,7 +127,7 @@
                   <span class="pr-color-hint">Click swatch or picker</span>
                 </div>
               </div>
-              <div class="pr-palette" id="paletteGrid" role="group" aria-label="Engineering color palette"></div>
+              <div class="pr-palette" id="paletteGrid" role="group" aria-label="Studio color palette"></div>
             </div>
 
             <!-- Canvas & Export Actions -->
@@ -143,10 +144,10 @@
                   Clear
                 </button>
                 <button type="button" class="sw-btn sw-btn--violet sw-btn--full" id="loadDemoBtn">
-                  Load Demo Sprite
+                  Christmas Tree Demo
                 </button>
                 <button type="button" class="sw-btn sw-btn--primary" id="exportPngBtn">
-                  Export PNG
+                  Export SVG
                 </button>
                 <button type="button" class="sw-btn" id="exportJsonBtn">
                   Export JSON
@@ -166,10 +167,9 @@
           </div>
         </aside>
 
-        <!-- Center Panel: Interactive 16×16 Canvas -->
-        <section class="sw-panel pr-stage" aria-label="16 by 16 Pixel Canvas">
+        <section class="pr-stage" aria-label="16 by 16 Pixel Grid">
           <div class="sw-panel__header">
-            <h2 class="sw-panel__title">Canvas · 16×16 Matrix</h2>
+            <h2 class="sw-panel__title">Winter canvas · 16×16</h2>
             <div class="pr-stage__header-right">
               <span class="sw-badge sw-mono" id="hoverCoordBadge">— , —</span>
               <span class="sw-badge sw-mono" id="hoverColorBadge">Empty</span>
@@ -178,13 +178,15 @@
 
           <div class="sw-panel__body pr-stage__body">
             <div class="pr-canvas-frame tool-draw" id="canvasFrame">
-              <canvas
-                id="pixelCanvas"
+              <div
+                id="pixelGrid"
                 class="pr-canvas"
-                width="512"
-                height="512"
+                role="grid"
                 aria-label="Interactive 16 by 16 pixel art grid"
-              ></canvas>
+                aria-rowcount="16"
+                aria-colcount="16"
+                tabindex="0"
+              ></div>
               <div class="pr-replay-banner pr-hidden" id="replayBanner" role="status">
                 <span class="pr-replay-banner__dot" aria-hidden="true"></span>
                 <span id="replayBannerText">Replay Active · Editing Locked</span>
@@ -253,7 +255,7 @@
       <!-- Bottom Animated Replay Deck -->
       <section class="sw-panel pr-replay-deck" id="replayDeck" aria-label="Animated Replay Deck">
         <div class="sw-panel__header">
-          <h2 class="sw-panel__title">Replay Deck</h2>
+          <h2 class="sw-panel__title">Playback</h2>
           <span class="sw-badge sw-badge--violet sw-mono" id="replayStatusBadge">Idle</span>
         </div>
 
@@ -315,11 +317,13 @@
           </div>
         </div>
       </section>
+
     </main>
 
     <div id="toast" class="pr-toast" role="status" aria-live="polite"></div>
 
     <script src="../shared/nav.js"></script>
+    <script src="../shared/arctic-atmosphere.js?v=4"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

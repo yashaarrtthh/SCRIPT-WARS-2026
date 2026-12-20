@@ -287,6 +287,32 @@ test('GateCraft DOM Integration: boots cleanly, runs SR-Latch, wires/deletes nod
     assert.equal(env.doc.getElementById('gc-circuit-name').textContent, 'Half Adder');
     assert.equal(env.doc.querySelectorAll('.gc-node').length, 6);
     assert.equal(env.doc.querySelectorAll('.gc-wire-group').length, 6);
+    assert.equal(env.doc.getElementById('gc-guide-add').classList.contains('is-current'), true);
+
+    // The quick-start guide follows real component, connection, and simulation actions.
+    env.doc.querySelector('[data-type="NOT"]').click();
+    assert.equal(env.doc.getElementById('gc-guide-connect').classList.contains('is-current'), true);
+    const guideNodes = env.doc.querySelectorAll('.gc-node');
+    const guideNot = guideNodes[guideNodes.length - 1];
+    env.doc.querySelector('[data-type="OUTPUT"]').click();
+    const guideLed = env.doc.querySelectorAll('.gc-node').at(-1);
+    guideNot.querySelector('[data-dir="output"]').dispatchEvent({ type: 'pointerdown', button: 0 });
+    guideLed.querySelector('[data-dir="input"]').dispatchEvent({ type: 'pointerdown', button: 0 });
+    assert.equal(env.doc.getElementById('gc-guide-run').classList.contains('is-current'), true);
+    assert.match(env.doc.getElementById('gc-guide-feedback').textContent, /flip an input/i);
+
+    const extraNotBtn = env.doc.querySelector('[data-type="NOT"]');
+    extraNotBtn.click();
+    const notNodes = env.doc.querySelectorAll('.gc-node').filter((node) => node.dataset.type === 'NOT');
+    notNodes[0].querySelector('[data-dir="output"]').dispatchEvent({ type: 'pointerdown', button: 0 });
+    notNodes[1].querySelector('[data-dir="output"]').dispatchEvent({ type: 'pointerdown', button: 0 });
+    assert.match(env.doc.getElementById('gc-guide-feedback').textContent, /will not work/i);
+    notNodes[1].querySelector('.gc-node__delete').click();
+
+    env.doc.getElementById('btn-step').click();
+    assert.equal(env.doc.getElementById('gc-guide-feedback').textContent, 'Your circuit is live. Keep experimenting with the switches.');
+    guideNot.querySelector('.gc-node__delete').click();
+    guideLed.querySelector('.gc-node__delete').click();
 
     // 1. Switch to SR-Latch preset and verify Set / Hold / Reset / Invalid through UI controls
     const presetSelect = env.doc.getElementById('preset-select');
@@ -373,6 +399,13 @@ test('GateCraft DOM Integration: boots cleanly, runs SR-Latch, wires/deletes nod
     env.doc.getElementById('json-textarea').value = exportedJson;
     env.doc.getElementById('btn-json-apply').click();
     assert.equal(env.doc.getElementById('json-modal').hidden, true);
+
+    // 6. The simple AND starter updates its LED immediately when switches change.
+    presetSelect.value = 'and-logic';
+    presetSelect.dispatchEvent({ type: 'change' });
+    toggleInputBtn('and-a');
+    toggleInputBtn('and-b');
+    assert.equal(findLedVal('and-out'), '1');
 
     // 5. Persistence saved to localStorage
     env.flushTimeouts();

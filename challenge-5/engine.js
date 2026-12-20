@@ -950,11 +950,11 @@ export class CircuitEngine {
     }
 
     const { name, nodes, wires } = validation.data;
-    this.clear();
-    this.name = name;
+    const staged = new CircuitEngine();
+    staged.name = name;
 
     for (const n of nodes) {
-      this.addNode(n.type, {
+      staged.addNode(n.type, {
         id: n.id,
         x: n.x,
         y: n.y,
@@ -965,24 +965,24 @@ export class CircuitEngine {
     }
 
     for (const w of wires) {
-      const res = this.addWire(w.from.nodeId, w.from.pin, w.to.nodeId, w.to.pin, w.id);
+      const res = staged.addWire(w.from.nodeId, w.from.pin, w.to.nodeId, w.to.pin, w.id);
       if (!res.ok) {
-        this.clear();
         return { ok: false, errors: [res.error] };
       }
     }
 
     // Recompute wire values cleanly from current node outputs (including seeded states).
-    for (const wire of this.wires.values()) {
-      const sig = this.getNodeOutput(wire.from.nodeId, wire.from.pin);
-      this.currentState.wireValues.set(wire.id, sig);
-      this.nextState.wireValues.set(wire.id, sig);
+    for (const wire of staged.wires.values()) {
+      const sig = staged.getNodeOutput(wire.from.nodeId, wire.from.pin);
+      staged.currentState.wireValues.set(wire.id, sig);
+      staged.nextState.wireValues.set(wire.id, sig);
     }
 
     // Refresh ID sequences so future generated IDs never collide with imported ones.
-    this._idSeq = Math.max(this._idSeq, this.nodes.size + 1);
-    this._wireSeq = Math.max(this._wireSeq, this.wires.size + 1);
+    staged._idSeq = Math.max(staged._idSeq, staged.nodes.size + 1);
+    staged._wireSeq = Math.max(staged._wireSeq, staged.wires.size + 1);
 
+    Object.assign(this, staged);
     return { ok: true, data: this.getSnapshot() };
   }
 
@@ -995,6 +995,29 @@ export class CircuitEngine {
  * Built-in curated circuit presets.
  */
 export const PRESETS = Object.freeze({
+  'and-logic': Object.freeze({
+    id: 'and-logic',
+    name: 'AND Logic',
+    description: 'Turn the output on only when both switches are set to 1.',
+    recommendedPlaying: false,
+    data: Object.freeze({
+      schema: SCHEMA_ID,
+      version: SCHEMA_VERSION,
+      name: 'AND Logic',
+      nodes: [
+        { id: 'and-a', type: 'INPUT', x: 80, y: 80, label: 'A', value: 0 },
+        { id: 'and-b', type: 'INPUT', x: 80, y: 220, label: 'B', value: 0 },
+        { id: 'and-gate', type: 'AND', x: 340, y: 140, label: 'AND' },
+        { id: 'and-out', type: 'OUTPUT', x: 600, y: 140, label: 'OUT' },
+      ],
+      wires: [
+        { id: 'and-w1', from: { nodeId: 'and-a', pin: 'out' }, to: { nodeId: 'and-gate', pin: 'a' } },
+        { id: 'and-w2', from: { nodeId: 'and-b', pin: 'out' }, to: { nodeId: 'and-gate', pin: 'b' } },
+        { id: 'and-w3', from: { nodeId: 'and-gate', pin: 'out' }, to: { nodeId: 'and-out', pin: 'in' } },
+      ],
+    }),
+  }),
+
   'half-adder': Object.freeze({
     id: 'half-adder',
     name: 'Half Adder',

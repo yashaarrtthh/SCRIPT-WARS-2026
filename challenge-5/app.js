@@ -9,7 +9,8 @@ import {
   getPinDirection,
   getPreset,
   listPresets,
-} from './engine.js';
+  validateCircuitSchema,
+} from './engine.js?v=3';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STORAGE_KEY_CIRCUIT = 'gatecraft.v1.circuit';
@@ -59,12 +60,21 @@ const GATE_SVGS = Object.freeze({
 });
 
 const PALETTE_META = Object.freeze({
-  INPUT: { name: 'Toggle', meta: '0 in · 1 out', accent: 'var(--gc-io-in)' },
-  OUTPUT: { name: 'LED', meta: '1 in · 0 out', accent: 'var(--gc-io-out)' },
-  AND: { name: 'AND', meta: 'a · b → out', accent: 'var(--gc-gate-and)' },
-  OR: { name: 'OR', meta: 'a + b → out', accent: 'var(--gc-gate-or)' },
-  NOT: { name: 'NOT', meta: '¬in → out', accent: 'var(--gc-gate-not)' },
-  XOR: { name: 'XOR', meta: 'a ⊕ b → out', accent: 'var(--gc-gate-xor)' },
+  INPUT: { name: 'Toggle', meta: 'Sets a 0 or 1 signal', accent: 'var(--gc-io-in)' },
+  OUTPUT: { name: 'LED', meta: 'Shows the output signal', accent: 'var(--gc-io-out)' },
+  AND: { name: 'AND', meta: 'Both inputs must be 1', accent: 'var(--gc-gate-and)' },
+  OR: { name: 'OR', meta: 'Either input can be 1', accent: 'var(--gc-gate-or)' },
+  NOT: { name: 'NOT', meta: 'Flips its input signal', accent: 'var(--gc-gate-not)' },
+  XOR: { name: 'XOR', meta: '1 when inputs differ', accent: 'var(--gc-gate-xor)' },
+});
+
+const COMPONENT_GUIDANCE = Object.freeze({
+  INPUT: 'A switch that supplies a 0 or 1 signal to the circuit.',
+  OUTPUT: 'A small lamp that lights when its input receives a 1.',
+  AND: 'Outputs 1 only when both inputs are 1.',
+  OR: 'Outputs 1 when either input is 1.',
+  NOT: 'Flips its input: 0 becomes 1, and 1 becomes 0.',
+  XOR: 'Outputs 1 when its two inputs are different.',
 });
 
 // ---------- Geometry Helpers (Single Source of Truth) ----------
@@ -132,6 +142,11 @@ const ui = {
   saveTimerId: null,
   spawnOffset: 0,
   jsonTab: 'export',
+  jsonPreviewTimer: null,
+  guideProgress: 0,
+  inspectorSelectionKey: '',
+  inspectorSignalValue: '',
+  inspectorAnimationTimer: null,
 };
 
 // ---------- DOM References ----------
@@ -151,6 +166,14 @@ const el = {
   btnClear: document.getElementById('btn-clear'),
   paletteIo: document.getElementById('palette-io'),
   paletteGates: document.getElementById('palette-gates'),
+  guideFeedback: document.getElementById('gc-guide-feedback'),
+  guideSteps: document.getElementById('gc-guide-steps'),
+  guideToggle: document.getElementById('gc-guide-toggle'),
+  guideStepEls: [
+    document.getElementById('gc-guide-add'),
+    document.getElementById('gc-guide-connect'),
+    document.getElementById('gc-guide-run'),
+  ],
   canvasWrap: document.getElementById('canvas-wrap'),
   canvas: document.getElementById('canvas'),
   wireEdges: document.getElementById('wire-edges'),
@@ -178,11 +201,15 @@ const el = {
   tabExport: document.getElementById('tab-export'),
   tabImport: document.getElementById('tab-import'),
   jsonTextarea: document.getElementById('json-textarea'),
+  jsonDropzone: document.getElementById('json-dropzone'),
+  jsonPreview: document.getElementById('json-preview'),
+  jsonPreviewStatus: document.getElementById('json-preview-status'),
+  jsonPreviewSummary: document.getElementById('json-preview-summary'),
+  jsonPreviewTypes: document.getElementById('json-preview-types'),
   jsonErrors: document.getElementById('json-errors'),
   jsonErrorsList: document.getElementById('json-errors-list'),
   btnJsonCopy: document.getElementById('btn-json-copy'),
   btnJsonDownload: document.getElementById('btn-json-download'),
-  lblJsonUpload: document.getElementById('lbl-json-upload'),
   inputJsonFile: document.getElementById('input-json-file'),
   btnJsonApply: document.getElementById('btn-json-apply'),
   toasts: document.getElementById('toast-container'),
@@ -201,6 +228,23 @@ function showToast(message, variant = 'info', duration = 2600) {
   window.setTimeout(() => {
     toast.remove();
   }, duration);
+}
+
+function updateGuide(progress = ui.guideProgress, message = '') {
+  ui.guideProgress = Math.max(ui.guideProgress, Math.min(3, progress));
+  const guidance = [
+    'Add a part, connect its pins, then run the circuit.',
+    'Good start. Connect an output pin to a compatible input.',
+    'Now flip an input switch and step or play the circuit.',
+    'Your circuit is live. Keep experimenting with the switches.',
+  ];
+  el.guideFeedback.textContent = message || guidance[ui.guideProgress];
+
+  el.guideStepEls.forEach((step, index) => {
+    step.classList.toggle('is-complete', index < ui.guideProgress);
+    step.classList.toggle('is-current', index === ui.guideProgress && ui.guideProgress < 3);
+    step.setAttribute('aria-current', index === ui.guideProgress && ui.guideProgress < 3 ? 'step' : 'false');
+  });
 }
 
 function getCanvasPoint(clientX, clientY) {
@@ -283,6 +327,7 @@ function restoreCircuitOrDefault() {
     if (raw) {
       const res = engine.importJSON(raw);
       if (res.ok) {
+        el.presetSelect.value = '';
         el.statSave.textContent = 'Restored from local storage';
         rebuildCanvas();
         updateAllVisualStates();
@@ -381,6 +426,7 @@ function spawnNodeAtSmartSpot(type, customX = null, customY = null) {
   updateEmptyState();
   updateStatusBar();
   renderInspector();
+  updateGuide(1);
   scheduleSave();
   showToast(`Added ${PALETTE_META[type].name} node`, 'info', 1400);
 }
@@ -418,12 +464,14 @@ function attemptWireConnection(startEnd, targetEnd) {
   if (!res.ok) {
     showToast(res.error, 'err', 3000);
     el.statHint.textContent = res.error;
+    el.guideFeedback.textContent = `That connection will not work: ${res.error}`;
     return false;
   }
 
   appendWireElement(res.wire);
   selectWire(res.wire.id);
   updateAllVisualStates();
+  updateGuide(2);
   scheduleSave();
   el.statHint.textContent = 'Wire connected';
   return true;
@@ -549,6 +597,7 @@ function appendNodeElement(node) {
     toggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const bit = engine.toggleInput(node.id);
+      if (!ui.isPlaying) engine.settle(32);
       selectNode(node.id);
       updateAllVisualStates();
       scheduleSave();
@@ -1008,89 +1057,105 @@ function updateInspectorCoords(node) {
 
 function renderInspector() {
   const body = el.inspectorBody;
+  const selectionKey = ui.selectedNodeId && engine.nodes.has(ui.selectedNodeId)
+    ? `node:${ui.selectedNodeId}`
+    : ui.selectedWireId && engine.wires.has(ui.selectedWireId)
+      ? `wire:${ui.selectedWireId}`
+      : 'start';
+
+  if (selectionKey !== ui.inspectorSelectionKey) {
+    ui.inspectorSelectionKey = selectionKey;
+    if (ui.inspectorAnimationTimer !== null) {
+      window.clearTimeout(ui.inspectorAnimationTimer);
+    }
+    body.classList.remove('is-selection-change');
+    void body.offsetWidth;
+    body.classList.add('is-selection-change');
+    ui.inspectorAnimationTimer = window.setTimeout(() => {
+      body.classList.remove('is-selection-change');
+      ui.inspectorAnimationTimer = null;
+    }, 240);
+  }
+
   body.replaceChildren();
 
   if (ui.selectedNodeId && engine.nodes.has(ui.selectedNodeId)) {
     const node = engine.getNode(ui.selectedNodeId);
     const def = NODE_DEFS[node.type];
     const state = engine.getNodeState(node.id);
-    el.inspectorKind.textContent = def.title;
+    const componentName = PALETTE_META[node.type]?.name || def.title;
+    el.inspectorKind.textContent = componentName;
 
-    // Overview Card
-    const card = document.createElement('div');
-    card.className = 'gc-insp-card';
-    const title = document.createElement('div');
-    title.className = 'gc-insp-card__title';
-    title.textContent = 'Selected Node';
-    const grid = document.createElement('div');
-    grid.className = 'gc-kv-grid';
-    const addKv = (k, v, attr) => {
-      const dk = document.createElement('div');
-      dk.className = 'gc-kv-k';
-      dk.textContent = k;
-      const dv = document.createElement('div');
-      dv.className = 'gc-kv-v';
-      dv.textContent = v;
-      if (attr) dv.dataset.insp = attr;
-      grid.append(dk, dv);
-    };
-    addKv('ID', node.id);
-    addKv('Type', node.type);
-    addKv('Pos', `${Math.round(node.x)}, ${Math.round(node.y)}`, 'coords');
+    const heading = document.createElement('h3');
+    heading.className = 'gc-inspector__title';
+    heading.textContent = node.label || componentName;
+    const description = document.createElement('p');
+    description.className = 'gc-insp-desc';
+    description.textContent = COMPONENT_GUIDANCE[node.type];
+    body.append(heading, description);
 
-    const lblTitle = document.createElement('div');
-    lblTitle.className = 'gc-insp-card__title';
-    lblTitle.style.marginTop = '10px';
-    lblTitle.textContent = 'Label';
-    const lblInput = document.createElement('input');
-    lblInput.type = 'text';
-    lblInput.className = 'sw-input gc-insp-input';
-    lblInput.maxLength = 40;
-    lblInput.value = node.label;
-    lblInput.placeholder = 'Optional label…';
-    lblInput.addEventListener('change', () => {
-      engine.renameNode(node.id, lblInput.value);
+    if (node.type === 'INPUT') {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'gc-inspector__switch';
+      toggle.setAttribute('aria-pressed', node.value ? 'true' : 'false');
+      toggle.textContent = `Switch is ${node.value ? '1' : '0'} · change`;
+      const signalValue = `${selectionKey}:${node.value}`;
+      if (ui.inspectorSignalValue !== signalValue) {
+        toggle.classList.add('is-value-changing');
+        ui.inspectorSignalValue = signalValue;
+      }
+      toggle.addEventListener('click', () => {
+        engine.toggleInput(node.id);
+        if (!ui.isPlaying) engine.settle(32);
+        updateAllVisualStates();
+        scheduleSave();
+      });
+      body.appendChild(toggle);
+    } else {
+      const signal = document.createElement('p');
+      signal.className = 'gc-inspector__signal';
+      if (node.type === 'OUTPUT') {
+        const bit = engine.getNodeInput(node.id, 'in');
+        signal.textContent = `Output: ${bit ? '1 · HIGH' : '0 · LOW'}`;
+      } else {
+        const inputs = def.inputs.map((pin) => `${pin} ${state.inputs[pin]}`).join(' · ');
+        const output = engine.getNodeOutput(node.id, 'out');
+        signal.textContent = `${inputs}  →  ${output}`;
+      }
+      if (ui.inspectorSignalValue !== `${selectionKey}:${signal.textContent}`) {
+        signal.classList.add('is-value-changing');
+        ui.inspectorSignalValue = `${selectionKey}:${signal.textContent}`;
+      }
+      body.appendChild(signal);
+    }
+
+    const rename = document.createElement('details');
+    rename.className = 'gc-inspector__disclosure';
+    const renameSummary = document.createElement('summary');
+    renameSummary.textContent = 'Rename component';
+    const labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.className = 'sw-input gc-insp-input';
+    labelInput.maxLength = 40;
+    labelInput.value = node.label;
+    labelInput.placeholder = 'Optional label';
+    labelInput.setAttribute('aria-label', 'Component label');
+    labelInput.addEventListener('change', () => {
+      engine.renameNode(node.id, labelInput.value);
       const entry = nodeDomMap.get(node.id);
       if (entry) entry.labelEl.textContent = node.label;
       scheduleSave();
+      renderInspector();
     });
+    rename.append(renameSummary, labelInput);
+    body.appendChild(rename);
 
-    card.append(title, grid, lblTitle, lblInput);
-    body.appendChild(card);
-
-    // Pin States Card
-    const pinCard = document.createElement('div');
-    pinCard.className = 'gc-insp-card';
-    const pinTitle = document.createElement('div');
-    pinTitle.className = 'gc-insp-card__title';
-    pinTitle.textContent = 'Live Pin States';
-    const pinList = document.createElement('div');
-    pinList.className = 'gc-pin-list';
-
-    const addPinRow = (side, name, val) => {
-      const row = document.createElement('div');
-      row.className = 'gc-pin-row';
-      const lbl = document.createElement('span');
-      lbl.textContent = `${side.toUpperCase()} · ${name}`;
-      const bit = document.createElement('span');
-      bit.className = `gc-bit${val ? ' is-high' : ''}`;
-      bit.textContent = String(val);
-      row.append(lbl, bit);
-      pinList.appendChild(row);
-    };
-    for (const p of def.inputs) addPinRow('in', p, state.inputs[p]);
-    for (const p of def.outputs) addPinRow('out', p, state.outputs[p]);
-
-    pinCard.append(pinTitle, pinList);
-    body.appendChild(pinCard);
-
-    // Truth Table Card (for logic gates)
     if (def.truthTable) {
-      const ttCard = document.createElement('div');
-      ttCard.className = 'gc-insp-card';
-      const ttTitle = document.createElement('div');
-      ttTitle.className = 'gc-insp-card__title';
-      ttTitle.textContent = `${def.title} Truth Table`;
+      const truth = document.createElement('details');
+      truth.className = 'gc-inspector__disclosure';
+      const truthSummary = document.createElement('summary');
+      truthSummary.textContent = 'Show truth table';
       const table = document.createElement('table');
       table.className = 'gc-truth';
 
@@ -1117,17 +1182,16 @@ function renderInspector() {
       }
 
       table.append(thead, tbody);
-      ttCard.append(ttTitle, table);
-      body.appendChild(ttCard);
+      truth.append(truthSummary, table);
+      body.appendChild(truth);
     }
 
-    // Actions Card
-    const actBtn = document.createElement('button');
-    actBtn.type = 'button';
-    actBtn.className = 'sw-btn sw-btn--danger';
-    actBtn.textContent = 'Delete Node';
-    actBtn.addEventListener('click', () => deleteNodeById(node.id));
-    body.appendChild(actBtn);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'gc-inspector__remove';
+    remove.textContent = 'Remove component';
+    remove.addEventListener('click', () => deleteNodeById(node.id));
+    body.appendChild(remove);
     return;
   }
 
@@ -1136,88 +1200,55 @@ function renderInspector() {
     const sig = engine.getWireValue(wire.id);
     const src = engine.getNode(wire.from.nodeId);
     const dst = engine.getNode(wire.to.nodeId);
-    el.inspectorKind.textContent = 'Wire';
+    el.inspectorKind.textContent = 'Connection';
 
-    const card = document.createElement('div');
-    card.className = 'gc-insp-card';
-    const title = document.createElement('div');
-    title.className = 'gc-insp-card__title';
-    title.textContent = 'Selected Wire';
-    const grid = document.createElement('div');
-    grid.className = 'gc-kv-grid';
-    const addKv = (k, v) => {
-      const dk = document.createElement('div');
-      dk.className = 'gc-kv-k';
-      dk.textContent = k;
-      const dv = document.createElement('div');
-      dv.className = 'gc-kv-v';
-      dv.textContent = v;
-      grid.append(dk, dv);
-    };
-    addKv('ID', wire.id);
-    addKv('From', `${src?.label || wire.from.nodeId}.${wire.from.pin}`);
-    addKv('To', `${dst?.label || wire.to.nodeId}.${wire.to.pin}`);
-    addKv('Signal', sig ? '1 (HIGH)' : '0 (LOW)');
-    card.append(title, grid);
-    body.appendChild(card);
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'sw-btn sw-btn--danger';
-    delBtn.textContent = 'Delete Wire';
-    delBtn.addEventListener('click', () => deleteWireById(wire.id));
-    body.appendChild(delBtn);
+    const title = document.createElement('h3');
+    title.className = 'gc-inspector__title';
+    title.textContent = `${src?.label || src?.type}.${wire.from.pin} → ${dst?.label || dst?.type}.${wire.to.pin}`;
+    const signal = document.createElement('p');
+    signal.className = 'gc-inspector__signal';
+    signal.textContent = sig ? 'Signal is 1 · HIGH' : 'Signal is 0 · LOW';
+    if (ui.inspectorSignalValue !== `${selectionKey}:${signal.textContent}`) {
+      signal.classList.add('is-value-changing');
+      ui.inspectorSignalValue = `${selectionKey}:${signal.textContent}`;
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'gc-inspector__remove';
+    remove.textContent = 'Remove connection';
+    remove.addEventListener('click', () => deleteWireById(wire.id));
+    body.append(title, signal, remove);
     return;
   }
 
-  // Default: Circuit Telemetry
-  el.inspectorKind.textContent = 'Telemetry';
-  const card = document.createElement('div');
-  card.className = 'gc-insp-card';
-  const title = document.createElement('div');
-  title.className = 'gc-insp-card__title';
-  title.textContent = 'Simulation Engine';
-  const grid = document.createElement('div');
-  grid.className = 'gc-kv-grid';
-  const addKv = (k, v) => {
-    const dk = document.createElement('div');
-    dk.className = 'gc-kv-k';
-    dk.textContent = k;
-    const dv = document.createElement('div');
-    dv.className = 'gc-kv-v';
-    dv.textContent = v;
-    grid.append(dk, dv);
-  };
-  addKv('Circuit', engine.name);
-  addKv('Mode', 'Double-Buffered');
-  addKv('Tick', String(engine.tickCount));
-  addKv('Clock', `${ui.clockHz} Hz (${Math.round(1000 / ui.clockHz)} ms)`);
-  addKv('Nodes', String(engine.nodes.size));
-  addKv('Wires', String(engine.wires.size));
-  addKv('Changes', String(engine.lastChangedCount));
-  addKv('State', engine.oscillating ? 'Oscillating' : engine.lastChangedCount === 0 ? 'Settled' : 'Propagating');
-  card.append(title, grid);
-  body.appendChild(card);
+  el.inspectorKind.textContent = 'Start here';
+  const title = document.createElement('h3');
+  title.className = 'gc-inspector__title';
+  title.textContent = 'Build a circuit';
+  const description = document.createElement('p');
+  description.className = 'gc-insp-desc';
+  description.textContent = 'Choose a working example, then flip its input switches and watch the outputs change.';
+  body.append(title, description);
 
-  const preset = ui.activePresetId ? getPreset(ui.activePresetId) : null;
-  const note = document.createElement('div');
-  note.className = 'gc-insp-card';
-  const noteTitle = document.createElement('div');
-  noteTitle.className = 'gc-insp-card__title';
-  noteTitle.textContent = preset ? `Preset · ${preset.name}` : 'Architecture Note';
-  const p = document.createElement('p');
-  p.className = 'gc-insp-desc';
-  p.textContent = preset
-    ? preset.description
-    : 'Every tick reads strictly from currentState and commits nextState atomically—feedback loops like SR-Latches and oscillators never overflow the call stack.';
-  note.append(noteTitle, p);
-  body.appendChild(note);
+  for (const [presetId, label] of [
+    ['and-logic', 'AND Logic'],
+    ['half-adder', 'Half Adder'],
+    ['sr-latch', 'SR-Latch'],
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gc-preset-link';
+    button.textContent = label;
+    button.addEventListener('click', () => loadPreset(presetId, { settle: true }));
+    body.appendChild(button);
+  }
 }
 
 // ---------- Playback Controls ----------
 function executeSingleTick() {
   engine.tick();
   updateAllVisualStates();
+  updateGuide(3);
 }
 
 function startPlayback() {
@@ -1355,6 +1386,7 @@ function showJsonErrors(errors) {
 function setJsonTab(tab) {
   ui.jsonTab = tab;
   const isExport = tab === 'export';
+  document.getElementById('json-panel').dataset.tab = tab;
   el.tabExport.classList.toggle('is-active', isExport);
   el.tabExport.setAttribute('aria-selected', String(isExport));
   el.tabImport.classList.toggle('is-active', !isExport);
@@ -1363,15 +1395,89 @@ function setJsonTab(tab) {
   el.jsonTextarea.readOnly = isExport;
   el.btnJsonCopy.hidden = !isExport;
   el.btnJsonDownload.hidden = !isExport;
-  el.lblJsonUpload.hidden = isExport;
+  el.jsonDropzone.hidden = isExport;
+  el.jsonPreview.hidden = isExport;
   el.btnJsonApply.hidden = isExport;
 
   clearJsonErrors();
   if (isExport) {
     el.jsonTextarea.value = engine.exportJSON(true);
+    el.jsonTextarea.placeholder = '';
   } else {
     el.jsonTextarea.value = '';
-    el.jsonTextarea.placeholder = 'Paste a GateCraft circuit JSON payload here or click "Load File"…';
+    el.jsonTextarea.placeholder = 'Paste a circuit JSON payload here, or drop a .json file…';
+    updateJsonPreview();
+  }
+}
+
+function updateJsonPreview() {
+  const raw = el.jsonTextarea.value.trim();
+  el.jsonPreviewTypes.replaceChildren();
+
+  if (!raw) {
+    el.jsonPreview.dataset.state = 'empty';
+    el.jsonPreviewStatus.textContent = 'Waiting for a circuit';
+    el.jsonPreviewSummary.textContent = 'Paste JSON or choose a file to see its parts.';
+    return;
+  }
+
+  const result = validateCircuitSchema(raw, { allowString: true });
+  if (!result.ok) {
+    el.jsonPreview.dataset.state = 'invalid';
+    el.jsonPreviewStatus.textContent = 'Needs a quick check';
+    el.jsonPreviewSummary.textContent = 'The circuit preview will appear once the JSON is complete and valid.';
+    return;
+  }
+
+  const typeNames = {
+    INPUT: 'Toggle',
+    OUTPUT: 'LED',
+    AND: 'AND',
+    OR: 'OR',
+    NOT: 'NOT',
+    XOR: 'XOR',
+  };
+  const counts = new Map();
+  for (const node of result.data.nodes) {
+    counts.set(node.type, (counts.get(node.type) || 0) + 1);
+  }
+
+  el.jsonPreview.dataset.state = 'valid';
+  el.jsonPreviewStatus.textContent = 'Ready to import';
+  const name = result.data.name || 'Untitled circuit';
+  const nodeLabel = `${result.data.nodes.length} ${result.data.nodes.length === 1 ? 'part' : 'parts'}`;
+  const wireLabel = `${result.data.wires.length} ${result.data.wires.length === 1 ? 'connection' : 'connections'}`;
+  el.jsonPreviewSummary.textContent = `${name} · ${nodeLabel} · ${wireLabel}`;
+  for (const [type, count] of counts) {
+    const item = document.createElement('span');
+    item.className = 'gc-json-preview__type';
+    item.textContent = `${typeNames[type] || type} ×${count}`;
+    el.jsonPreviewTypes.appendChild(item);
+  }
+}
+
+function scheduleJsonPreview() {
+  if (ui.jsonPreviewTimer !== null) {
+    window.clearTimeout(ui.jsonPreviewTimer);
+  }
+  ui.jsonPreviewTimer = window.setTimeout(() => {
+    ui.jsonPreviewTimer = null;
+    updateJsonPreview();
+  }, 180);
+}
+
+async function loadJsonFile(file) {
+  if (!file) return;
+  try {
+    el.jsonTextarea.value = await file.text();
+    clearJsonErrors();
+    updateJsonPreview();
+    if (el.jsonPreview.dataset.state === 'valid') {
+      showToast('Circuit preview ready — check it before importing', 'ok', 2000);
+    }
+  } catch {
+    showJsonErrors(['Could not read this file. Try another JSON file.']);
+    showToast('Could not read that circuit file', 'err', 2200);
   }
 }
 
@@ -1430,6 +1536,13 @@ function applyImportJson() {
 
 // ---------- Event Listeners ----------
 function bindEvents() {
+  el.guideToggle.addEventListener('click', () => {
+    const expanded = el.guideToggle.getAttribute('aria-expanded') === 'true';
+    el.guideSteps.hidden = expanded;
+    el.guideToggle.setAttribute('aria-expanded', String(!expanded));
+    el.guideToggle.textContent = expanded ? 'Show guide' : 'Hide guide';
+  });
+
   // Toolbar controls
   el.btnPlay.addEventListener('click', togglePlayback);
   el.btnStep.addEventListener('click', () => {
@@ -1569,18 +1682,26 @@ function bindEvents() {
   el.btnJsonDownload.addEventListener('click', downloadExportJson);
   el.btnJsonApply.addEventListener('click', applyImportJson);
 
+  el.jsonTextarea.addEventListener('input', scheduleJsonPreview);
+  el.jsonDropzone.addEventListener('click', () => el.inputJsonFile.click());
+  el.jsonDropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    el.jsonDropzone.classList.add('is-dragover');
+  });
+  el.jsonDropzone.addEventListener('dragleave', (e) => {
+    if (e.target === el.jsonDropzone) el.jsonDropzone.classList.remove('is-dragover');
+  });
+  el.jsonDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    el.jsonDropzone.classList.remove('is-dragover');
+    loadJsonFile(e.dataTransfer?.files?.[0]);
+  });
+
   el.inputJsonFile.addEventListener('change', async () => {
     const file = el.inputJsonFile.files?.[0];
     if (!file) return;
-    try {
-      const text = await file.text();
-      el.jsonTextarea.value = text;
-      clearJsonErrors();
-    } catch {
-      showJsonErrors(['Failed to read selected file.']);
-    } finally {
-      el.inputJsonFile.value = '';
-    }
+    await loadJsonFile(file);
+    el.inputJsonFile.value = '';
   });
 
   // Global Keyboard Shortcuts
@@ -1697,6 +1818,7 @@ function init() {
   loadPrefs();
   bindEvents();
   restoreCircuitOrDefault();
+  updateGuide();
 }
 
 init();

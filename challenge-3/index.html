@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PortalTab — SCRIPT WARS 2026</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="../shared/motion.css" />
+  <link rel="stylesheet" href="../shared/challenge-theme.css?v=9" />
+  <link rel="stylesheet" href="../shared/arctic-atmosphere.css?v=1" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="sw-nav" data-challenge="3"></div>
@@ -15,16 +17,17 @@
     <header class="pt-header">
       <div class="pt-title-group">
         <div class="pt-eyebrow">
-          <span>Challenge 03 &middot; 200 PTS</span>
+          <span>Challenge 03 &middot; Shared-window physics</span>
           <span class="sw-muted">&middot;</span>
-          <span id="pt-transport-pill">BroadcastChannel</span>
+          <span id="pt-transport-pill" aria-hidden="true">BroadcastChannel</span>
         </div>
         <h1 class="pt-title">PortalTab</h1>
+        <p class="pt-subtitle">Open a partner window, launch a snowball, and watch it cross between your screens.</p>
       </div>
 
       <div class="pt-header__actions">
-        <span id="pt-role-badge" class="sw-badge sw-badge--cyan">SOLO</span>
-        <span id="pt-tab-badge" class="sw-badge sw-mono">TAB —</span>
+        <span id="pt-role-badge" class="sw-badge sw-badge--cyan" hidden>SOLO</span>
+        <span id="pt-tab-badge" class="sw-badge sw-mono" hidden>TAB —</span>
         <span id="pt-conn-badge" class="sw-badge sw-badge--warn">
           <span class="pt-status-dot" aria-hidden="true"></span>
           <span id="pt-conn-text">WAITING FOR PEER</span>
@@ -80,7 +83,7 @@
       <div class="sw-panel pt-arena-panel">
         <div class="pt-arena-meta">
           <span id="pt-owner-summary">Owner: — &middot; Epoch 0</span>
-          <span class="pt-arena-hint">Drag anywhere to aim &amp; flick ball</span>
+          <span class="pt-arena-hint">Drag anywhere to aim &amp; flick the snowball</span>
         </div>
 
         <div id="pt-canvas-wrap" class="pt-canvas-wrap">
@@ -102,10 +105,10 @@
       </div>
 
       <aside class="pt-sidebar">
-        <section class="sw-panel">
+        <section class="sw-panel pt-topology-panel">
           <div class="sw-panel__header">
             <h2 class="sw-panel__title">Window Topology</h2>
-            <span id="pt-peer-count" class="sw-badge">0 peers</span>
+            <span id="pt-peer-count" class="pt-window-count">1 window</span>
           </div>
           <div class="sw-panel__body">
             <div id="pt-topology-map" class="pt-topology-map" aria-label="Spatial layout of connected windows">
@@ -114,30 +117,22 @@
 
             <div class="pt-kv-grid">
               <div class="pt-kv">
-                <div class="pt-kv__label">Window Pos</div>
-                <div id="kv-pos" class="pt-kv__value">—</div>
-              </div>
-              <div class="pt-kv">
-                <div class="pt-kv__label">Viewport</div>
+                <div class="pt-kv__label">Window dimensions</div>
                 <div id="kv-size" class="pt-kv__value">—</div>
               </div>
               <div class="pt-kv">
                 <div class="pt-kv__label">Portal Offset</div>
                 <div id="kv-offset" class="pt-kv__value">—</div>
               </div>
-              <div class="pt-kv">
-                <div class="pt-kv__label">Last RTT</div>
-                <div id="kv-rtt" class="pt-kv__value">—</div>
-              </div>
-              <div class="pt-kv">
-                <div class="pt-kv__label">Transfers</div>
-                <div id="kv-transfers" class="pt-kv__value pt-kv__value--cyan">0 sent / 0 recv</div>
-              </div>
-              <div class="pt-kv">
-                <div class="pt-kv__label">Safety</div>
-                <div id="kv-safety" class="pt-kv__value pt-kv__value--ok">0 rb / 0 dup</div>
+              <div class="pt-kv pt-kv--wide">
+                <div class="pt-kv__label">Ball transfer</div>
+                <div id="kv-transfer-state" class="pt-kv__value">Ready in this window</div>
+                <span id="kv-transfers" class="pt-kv__support">0 sent · 0 received</span>
               </div>
             </div>
+            <span id="kv-pos" hidden>—</span>
+            <span id="kv-rtt" hidden>—</span>
+            <span id="kv-safety" hidden>—</span>
           </div>
         </section>
 
@@ -145,22 +140,20 @@
           <div class="sw-panel__header">
             <h2 class="sw-panel__title">Protocol Log</h2>
             <div class="pt-log-actions">
-              <label class="pt-log-toggle">
-                <input id="chk-log-hb" type="checkbox" />
-                HB
-              </label>
               <button id="btn-clear-log" class="sw-btn sw-btn--sm" type="button">Clear</button>
             </div>
           </div>
           <div id="pt-log-list" class="pt-log-list" role="log" aria-live="polite">
-            <div class="pt-log-empty">Waiting for protocol events&hellip;</div>
+            <div class="pt-log-empty">Connection and ball transfers appear here.</div>
           </div>
         </section>
       </aside>
     </section>
+
   </main>
 
   <script src="../shared/nav.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script src="../shared/arctic-atmosphere.js?v=4"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </body>
 </html>

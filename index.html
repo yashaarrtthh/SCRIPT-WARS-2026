@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./shared/styles.css" />
   <link rel="stylesheet" href="./shared/motion.css" />
+  <link rel="stylesheet" href="./shared/arctic-atmosphere.css?v=1" />
   <style>
     :root {
       --mc-ink: #e6e8df;
@@ -179,14 +180,13 @@
     .mc-manifest { border-bottom: 1px solid var(--mc-line); }
     .mc-row {
       display: grid;
-      grid-template-columns: 90px minmax(160px, .8fr) minmax(240px, 1.5fr) 120px 24px;
+      grid-template-columns: 90px minmax(160px, .8fr) minmax(280px, 1.5fr) 24px;
       align-items: center;
       gap: 22px;
-      padding: 25px 0;
+      padding: 29px 0;
       border-top: 1px solid var(--mc-line);
       position: relative;
       overflow: hidden;
-      transition: padding 260ms cubic-bezier(.2,.8,.2,1);
     }
     .mc-row::before {
       content: "";
@@ -198,15 +198,61 @@
       transition: opacity 260ms ease, transform 400ms ease;
       pointer-events: none;
     }
-    .mc-row:hover { padding-left: 14px; padding-right: 14px; }
     .mc-row:hover::before { opacity: 1; transform: translateX(0); }
     .mc-row > * { position: relative; z-index: 1; }
     .mc-id { font-size: 10px; color: var(--row-color); }
-    .mc-name { margin: 0; font-size: clamp(21px, 2.5vw, 30px); font-weight: 520; letter-spacing: -.045em; }
-    .mc-desc { margin: 0; max-width: 620px; color: #a6aca6; font-size: 12.5px; line-height: 1.6; }
-    .mc-meta { font-size: 9px; color: var(--mc-muted); text-align: right; white-space: nowrap; }
+    .mc-name { margin: 0; font-size: clamp(22px, 2.7vw, 34px); font-weight: 520; letter-spacing: -.045em; transition: color 220ms ease, transform 260ms cubic-bezier(.2,.8,.2,1), text-shadow 220ms ease; }
+    .mc-row:hover .mc-name { color: var(--row-color); transform: translateX(5px); text-shadow: 0 0 22px color-mix(in srgb, var(--row-color) 32%, transparent); }
+    .mc-desc { margin: 0; max-width: 620px; padding-right: 82px; color: #a6aca6; font-size: 14px; line-height: 1.72; }
+    .mc-meta { display: none; }
     .mc-arrow { font: 22px var(--font-sans); color: var(--row-color); transition: transform 220ms ease; }
     .mc-row:hover .mc-arrow { transform: translate(4px, -4px); }
+    .mc-row::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      right: 46px;
+      top: 50%;
+      width: 68px;
+      height: 68px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(var(--mag-x, 0), calc(-50% + var(--mag-y, 0))) scale(.82);
+      transition: opacity 240ms ease, transform 320ms cubic-bezier(.2,.8,.2,1);
+    }
+    .mc-row:hover::after { opacity: .46; transform: translate(calc(var(--mag-x, 0) * -1.4), calc(-50% + var(--mag-y, 0) * -1.4)) scale(1); }
+    .mc-row--cadence::after {
+      background: linear-gradient(160deg, transparent 43%, var(--row-color) 44% 46%, transparent 47%),
+        linear-gradient(20deg, transparent 53%, var(--row-color) 54% 56%, transparent 57%);
+      clip-path: polygon(0 50%, 15% 50%, 23% 22%, 32% 78%, 41% 38%, 52% 62%, 63% 28%, 72% 72%, 82% 50%, 100% 50%, 100% 54%, 82% 54%, 72% 76%, 63% 32%, 52% 66%, 41% 42%, 32% 82%, 23% 26%, 15% 54%, 0 54%);
+    }
+    .mc-row--pixel::after {
+      background:
+        linear-gradient(var(--row-color) 0 0) 12px 10px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 28px 10px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 44px 10px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 12px 26px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 28px 26px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 44px 26px / 12px 12px no-repeat,
+        linear-gradient(var(--row-color) 0 0) 28px 42px / 12px 12px no-repeat;
+    }
+    .mc-row--portal::after {
+      border: 1px solid var(--row-color);
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 9px transparent, inset 0 0 0 10px color-mix(in srgb, var(--row-color) 55%, transparent), inset 0 0 0 20px transparent, inset 0 0 0 21px color-mix(in srgb, var(--row-color) 32%, transparent);
+    }
+    .mc-row--logs::after {
+      background: repeating-linear-gradient(180deg, transparent 0 8px, var(--row-color) 8px 9px, transparent 10px 15px);
+      mask-image: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+    }
+    .mc-row--gate::after {
+      background: radial-gradient(circle at 18% 50%, var(--row-color) 0 3px, transparent 4px),
+        radial-gradient(circle at 82% 25%, var(--row-color) 0 3px, transparent 4px),
+        radial-gradient(circle at 82% 75%, var(--row-color) 0 3px, transparent 4px),
+        linear-gradient(90deg, transparent 18%, var(--row-color) 19% 20%, transparent 21%),
+        linear-gradient(25deg, transparent 49%, var(--row-color) 50% 51%, transparent 52%),
+        linear-gradient(-25deg, transparent 49%, var(--row-color) 50% 51%, transparent 52%);
+    }
     .mc-row--cadence { --row-color: #8de0c0; }
     .mc-row--pixel { --row-color: #f0a8e1; }
     .mc-row--portal { --row-color: #8dc8ff; }
@@ -214,17 +260,22 @@
     .mc-row--gate { --row-color: #d3f36b; }
     .mc-foot {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 22px 0 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 9px;
+      padding: clamp(36px, 7vw, 76px) 0 8px;
+      border-top: 1px solid var(--mc-line);
       color: var(--mc-muted);
-      font: 10px var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: .07em;
+      font: 13px/1.65 var(--font-sans);
+      letter-spacing: .01em;
     }
-    .mc-status { color: var(--mc-lime); font-size: 9px; }
-    .mc-status::before { content: "●"; margin-right: 8px; }
+    .mc-foot strong {
+      color: var(--mc-ink);
+      font-size: clamp(22px, 3.4vw, 40px);
+      font-weight: 500;
+      letter-spacing: -.045em;
+      line-height: 1.15;
+    }
 
     @media (max-width: 760px) {
       .mc-hero { min-height: 0; grid-template-columns: 1fr; padding: 72px 0 54px; }
@@ -238,10 +289,13 @@
       .mc-desc { grid-column: 2; grid-row: 2; }
       .mc-meta { display: none; }
       .mc-arrow { grid-column: 3; grid-row: 1; }
+      .mc-row::after { right: 22px; width: 46px; height: 46px; }
+      .mc-desc { padding-right: 54px; }
       .mc-section-head { align-items: start; flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) {
       .mc-visual::before, .mc-visual::after, .mc-orbit-mark { animation: none; }
+      .mc-name, .mc-row::before, .mc-row::after, .mc-arrow { transition: none; }
     }
   </style>
 </head>
@@ -249,8 +303,8 @@
   <div id="sw-nav" data-challenge="home"></div>
   <main class="sw-page mc-page">
     <div class="mc-topline">
-      <span>Script Wars / Engineering Lab / 2026</span>
-      <span class="mc-live">Systems online · Native browser stack</span>
+      <span>Script Wars / 2026</span>
+      <span class="mc-live">Five browser experiments</span>
     </div>
 
     <section class="mc-hero" aria-labelledby="mission-title">
@@ -282,7 +336,7 @@
     </section>
 
     <section class="mc-scoreline" aria-label="Suite summary">
-      <div><div class="mc-stat-value">1,000</div><div class="mc-stat-label">Available points</div></div>
+      <div><div class="mc-stat-value">24/7</div><div class="mc-stat-label">Ready in your browser</div></div>
       <div><div class="mc-stat-value">05</div><div class="mc-stat-label">Live systems</div></div>
       <div><div class="mc-stat-value">00</div><div class="mc-stat-label">Dependencies</div></div>
       <div><div class="mc-stat-value">ES6+</div><div class="mc-stat-label">Native stack</div></div>
@@ -295,38 +349,39 @@
       </div>
       <div class="mc-manifest">
         <a class="mc-row mc-row--cadence" href="./challenge-1/index.html" data-magnetic>
-          <span class="mc-id">01 / Auth</span><h3 class="mc-name">CadenceLock</h3>
-          <p class="mc-desc">A biometric rhythm console. Capture keystroke timing, shape a statistical profile, and verify a live signature.</p>
-          <span class="mc-meta">Identity / 100 pts</span><span class="mc-arrow" aria-hidden="true">↗</span>
+          <span class="mc-id">01</span><h3 class="mc-name">CadenceLock</h3>
+          <p class="mc-desc">Your typing has a rhythm. Train the system to recognise it, then prove your identity through the way you type.</p>
+          <span class="mc-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="mc-row mc-row--pixel" href="./challenge-2/index.html" data-magnetic>
-          <span class="mc-id">02 / Canvas</span><h3 class="mc-name">PixelReplay</h3>
-          <p class="mc-desc">A small creative studio with transactional strokes, branching history, and a frame-by-frame reconstruction deck.</p>
-          <span class="mc-meta">Creative / 100 pts</span><span class="mc-arrow" aria-hidden="true">↗</span>
+          <span class="mc-id">02</span><h3 class="mc-name">PixelReplay</h3>
+          <p class="mc-desc">Create something pixel by pixel. Every stroke has a memory, every decision can be undone, and every creation has a story.</p>
+          <span class="mc-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="mc-row mc-row--portal" href="./challenge-3/index.html" data-magnetic>
-          <span class="mc-id">03 / Spatial</span><h3 class="mc-name">PortalTab</h3>
-          <p class="mc-desc">Two browser windows become one shared space. Transfer a moving body across live portals without losing ownership.</p>
-          <span class="mc-meta">Distributed / 200 pts</span><span class="mc-arrow" aria-hidden="true">↗</span>
+          <span class="mc-id">03</span><h3 class="mc-name">PortalTab</h3>
+          <p class="mc-desc">Two browser windows. One shared world. Send motion between them and watch two separate spaces work as one.</p>
+          <span class="mc-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="mc-row mc-row--logs" href="./challenge-4/index.html" data-magnetic>
-          <span class="mc-id">04 / Observability</span><h3 class="mc-name">LogStream</h3>
-          <p class="mc-desc">A 50,000-record signal feed, virtualized to a strict 60-row ceiling while new events arrive in real time.</p>
-          <span class="mc-meta">Performance / 200 pts</span><span class="mc-arrow" aria-hidden="true">↗</span>
+          <span class="mc-id">04</span><h3 class="mc-name">LogStream</h3>
+          <p class="mc-desc">Thousands of events, one flowing stream. Explore, search and make sense of massive amounts of live information.</p>
+          <span class="mc-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="mc-row mc-row--gate" href="./challenge-5/index.html" data-magnetic>
-          <span class="mc-id">05 / Logic</span><h3 class="mc-name">GateCraft</h3>
-          <p class="mc-desc">A circuit workbench for wiring gates, propagating signals, and exploring feedback-safe state machines.</p>
-          <span class="mc-meta">Simulation / 400 pts</span><span class="mc-arrow" aria-hidden="true">↗</span>
+          <span class="mc-id">05</span><h3 class="mc-name">GateCraft</h3>
+          <p class="mc-desc">Build your own digital logic. Connect gates, send signals and watch your circuits come to life.</p>
+          <span class="mc-arrow" aria-hidden="true">↗</span>
         </a>
       </div>
     </section>
 
     <footer class="mc-foot">
-      <span>HTML / CSS / JavaScript · No runtime dependencies</span>
-      <span class="mc-status">Ready · Deadline 21 Dec 2026 00:00 IST</span>
+      <strong>Five experiments. Five different ways to push the browser further.</strong>
+      <span>Built with HTML, CSS and JavaScript. No frameworks. No shortcuts. Just the browser pushed to its limits.</span>
     </footer>
   </main>
   <script src="./shared/nav.js"></script>
+  <script src="./shared/arctic-atmosphere.js?v=4"></script>
 </body>
 </html>

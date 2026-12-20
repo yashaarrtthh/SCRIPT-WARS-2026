@@ -58,3 +58,10 @@ Observed output (Node v24.18.0):
 
 ## Known Limitations
 - Browser-specific IME composition events and mobile soft-keyboard `key === 'Unidentified'` vary by OS/browser; `syncInputValue()` guards against buffer/timing desync by resetting cleanly when `entries.length` diverges from `input.value.length`.
+
+## Official README Questions
+
+1. **Backspace twice, then type a capital:** `recordKeyDown()` ignores non-printing modifier keys such as Shift. On the resulting `input` event, `syncInputValue(recorder, actualValue)` removes trailing entries and their timing data together. The next printable character receives its own `performance.now()` down/up pair. If a browser edit cannot be reconciled, the recorder resets rather than associating old timings with new text.
+2. **A 200 ms enrolled gap typed in 300 ms:** the gap alone does not determine a score; enrollment variance and every dwell/flight interval also contribute. In a reproducible minimal example, three identical `"ab"` enrollment samples with dwell `[80, 80]` and flight `[200]`, then a candidate with dwell `[80, 80]` and flight `[300]`, produce **73.2** (`flightScore` 44.1) through `scoreSample()`. At the default threshold of 72 this grants access. `reevaluateVerdict()` changes the verdict when the slider crosses 73.2, not the underlying score.
+
+The official brief requests a genuine screenshot or short recording. No image or recording was present in the supplied repository; add evidence captured from the final deployed page before submission.

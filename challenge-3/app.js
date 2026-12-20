@@ -152,10 +152,10 @@ const els = {
   kvSize: document.getElementById('kv-size'),
   kvOffset: document.getElementById('kv-offset'),
   kvRtt: document.getElementById('kv-rtt'),
+  kvTransferState: document.getElementById('kv-transfer-state'),
   kvTransfers: document.getElementById('kv-transfers'),
   kvSafety: document.getElementById('kv-safety'),
 
-  chkLogHb: document.getElementById('chk-log-hb'),
   btnClearLog: document.getElementById('btn-clear-log'),
   logList: document.getElementById('pt-log-list'),
 };
@@ -208,6 +208,8 @@ const ui = {
   speedScale: 1,
   colorIndex: 0,
   trail: [],
+  iceParticles: [],
+  lastIceTrailAt: 0,
   ripples: [], // { x, y, r, maxR, alpha, color }
   wallFlashes: { left: 0, right: 0, top: 0, bottom: 0 },
   drag: null, // { active, startX, startY, curX, curY }
@@ -215,6 +217,8 @@ const ui = {
   lastFrameTime: performance.now(),
   byeSent: false,
   logCount: 0,
+  connectionLogActive: false,
+  topologySignature: '',
 };
 
 let transport = null;
@@ -223,35 +227,26 @@ let heartbeatTimer = 0;
 let lastUiSync = 0;
 
 /* ---------- Logging ---------- */
-function eventTone(kind) {
-  switch (kind) {
-    case 'BALL_OFFER':
-    case 'BALL_CLAIMED':
-      return 'offer';
-    case 'BALL_ACK':
-    case 'BALL_RECEIVED':
-      return 'ack';
-    case 'HELLO':
-    case 'HELLO_ACK':
-    case 'HEARTBEAT':
-      return 'hello';
-    case 'ROLLBACK':
-    case 'DEDUPED':
-    case 'ACK_IGNORED':
-    case 'YIELD_CONFLICT':
-    case 'BALL_CANCEL':
-    case 'PEER_EXPIRED':
-      return 'warn';
-    case 'PEER_BYE':
-    case 'REJECTED':
-      return 'err';
-    default:
-      return '';
-  }
-}
+const IMPORTANT_EVENTS = Object.freeze({
+  HELLO: { title: 'Connected', detail: 'Partner window linked', tone: 'hello', connection: 'up' },
+  HELLO_ACK: { title: 'Connected', detail: 'Partner window linked', tone: 'hello', connection: 'up' },
+  BALL_OFFER: { title: 'Ball sent', detail: 'Motion handed to the partner window', tone: 'offer' },
+  BALL_RECEIVED: { title: 'Ball received', detail: 'Motion arrived from the partner window', tone: 'ack' },
+  PEER_BYE: { title: 'Connection lost', detail: 'Partner window closed', tone: 'err', connection: 'down' },
+  PEER_EXPIRED: { title: 'Connection lost', detail: 'Partner window stopped responding', tone: 'err', connection: 'down' },
+  ROLLBACK: { title: 'Transfer recovered', detail: 'The ball returned safely', tone: 'warn' },
+});
 
-function appendLog(tag, detail) {
-  if (tag === 'HEARTBEAT' && !els.chkLogHb.checked) return;
+function appendLog(tag) {
+  const event = IMPORTANT_EVENTS[tag];
+  if (!event) return;
+  if (event.connection === 'up') {
+    if (engine.getLivePeers().length === 0 || ui.connectionLogActive) return;
+    ui.connectionLogActive = true;
+  } else if (event.connection === 'down') {
+    if (!ui.connectionLogActive) return;
+    ui.connectionLogActive = false;
+  }
 
   if (ui.logCount === 0) {
     els.logList.textContent = '';
@@ -259,8 +254,7 @@ function appendLog(tag, detail) {
   ui.logCount += 1;
 
   const item = document.createElement('div');
-  const tone = eventTone(tag);
-  item.className = 'pt-log-item' + (tone ? ` pt-log-item--${tone}` : '');
+  item.className = `pt-log-item pt-log-item--${event.tone}`;
 
   const timeEl = document.createElement('span');
   timeEl.className = 'pt-log-item__time';
@@ -271,10 +265,10 @@ function appendLog(tag, detail) {
 
   const tagEl = document.createElement('span');
   tagEl.className = 'pt-log-item__tag';
-  tagEl.textContent = tag;
+  tagEl.textContent = event.title;
 
   const txtEl = document.createElement('span');
-  txtEl.textContent = detail;
+  txtEl.textContent = event.detail;
 
   bodyEl.append(tagEl, txtEl);
   item.append(timeEl, bodyEl);
@@ -299,8 +293,46 @@ function emitEvents(events) {
   }
 }
 
-function spawnRipple(x, y, color = '#22d3ee', maxR = 96) {
+function spawnRipple(x, y, color = '#76ddf5', maxR = 96) {
   ui.ripples.push({ x, y, r: 10, maxR, alpha: 0.9, color });
+}
+
+function spawnIceBurst(x, y, count = 10) {
+  for (let i = 0; i < count; i += 1) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
+    const speed = 26 + Math.random() * 62;
+    ui.iceParticles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      age: 0,
+      lifetime: 420 + Math.random() * 360,
+      radius: 1 + Math.random() * 1.8,
+    });
+  }
+  if (ui.iceParticles.length > 42) {
+    ui.iceParticles.splice(0, ui.iceParticles.length - 42);
+  }
+}
+
+function spawnIceTrailShard(ball, now) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  if (ui.paused || speed < 140 || now - ui.lastIceTrailAt < 260) return;
+
+  const angle = Math.atan2(ball.vy, ball.vx) + Math.PI + (Math.random() - 0.5) * 0.8;
+  const shardSpeed = 24 + Math.random() * 30;
+  ui.iceParticles.push({
+    x: ball.x - (ball.vx / speed) * ball.radius * 0.72,
+    y: ball.y - (ball.vy / speed) * ball.radius * 0.72,
+    vx: Math.cos(angle) * shardSpeed,
+    vy: Math.sin(angle) * shardSpeed,
+    age: 0,
+    lifetime: 360 + Math.random() * 260,
+    radius: 1 + Math.random() * 1.4,
+  });
+  if (ui.iceParticles.length > 42) ui.iceParticles.shift();
+  ui.lastIceTrailAt = now;
 }
 
 /* ---------- Canvas Sizing (DPR-Aware) ---------- */
@@ -345,16 +377,13 @@ transport = createTransport((msg) => {
   const result = engine.handleMessage(msg, Date.now());
   if (result.ignored) return;
 
-  if (msg.type === 'HEARTBEAT' && els.chkLogHb.checked) {
-    appendLog('HEARTBEAT', `from ${shortId(msg.fromId)} @ (${Math.round(msg.geometry?.screenX || 0)}, ${Math.round(msg.geometry?.screenY || 0)})`);
-  }
-
   emitMessages(result.messages);
   emitEvents(result.events);
 
   if (result.entry) {
     ui.trail = [];
-    spawnRipple(result.entry.x, result.entry.y, result.entry.edge === 'left' ? '#22d3ee' : '#a78bfa', 110);
+    spawnRipple(result.entry.x, result.entry.y, '#76ddf5', 110);
+    spawnIceBurst(result.entry.x, result.entry.y, 14);
   }
 
   syncUI(true);
@@ -405,7 +434,8 @@ function launchBallTowardPortal() {
     ui.trail = [];
     emitMessages(res.messages);
     emitEvents(res.events);
-    spawnRipple(res.ball.x, res.ball.y, res.ball.color, 90);
+    spawnRipple(res.ball.x, res.ball.y, '#76ddf5', 90);
+    spawnIceBurst(res.ball.x, res.ball.y, 8);
   }
   syncUI(true);
 }
@@ -430,7 +460,8 @@ function handleSpawnOrRecall(reason = 'spawn') {
   ui.trail = [];
   emitMessages(res.messages);
   emitEvents(res.events);
-  spawnRipple(res.ball.x, res.ball.y, res.ball.color, 95);
+  spawnRipple(res.ball.x, res.ball.y, '#76ddf5', 95);
+  spawnIceBurst(res.ball.x, res.ball.y, 10);
   syncUI(true);
 }
 
@@ -562,7 +593,8 @@ function finishDrag(event) {
   ui.trail = [];
   emitMessages(res.messages);
   emitEvents(res.events);
-  spawnRipple(res.ball.x, res.ball.y, res.ball.color, 72);
+  spawnRipple(res.ball.x, res.ball.y, '#76ddf5', 72);
+  spawnIceBurst(res.ball.x, res.ball.y, 8);
   syncUI(true);
 }
 
@@ -574,6 +606,21 @@ els.canvas.addEventListener('pointercancel', () => {
 /* ---------- UI Sync ---------- */
 function renderTopology(neighbors) {
   const { ordered, selfIndex } = neighbors;
+  const signature = [
+    ordered.map((node) => [
+      node.tabId,
+      Math.round(node.geometry.screenX),
+      Math.round(node.geometry.screenY),
+      node.geometry.canvasWidth,
+      node.geometry.canvasHeight,
+    ].join(':')).join('|'),
+    selfIndex,
+    engine.state.ownership,
+    engine.state.ownerId,
+    engine.state.peerDisconnectedWithBall,
+  ].join(';');
+  if (signature === ui.topologySignature) return;
+  ui.topologySignature = signature;
   els.topologyMap.textContent = '';
 
   if (ordered.length <= 1) {
@@ -617,7 +664,7 @@ function renderTopology(neighbors) {
     box.style.top = `${centerPx}px`;
 
     const lbl = document.createElement('span');
-    lbl.textContent = isSelf ? 'YOU' : `#${shortId(node.tabId)}`;
+    lbl.textContent = isSelf ? 'YOU' : 'PARTNER';
     box.appendChild(lbl);
 
     const sub = document.createElement('span');
@@ -695,11 +742,17 @@ function syncUI(force = false) {
   }
 
   // Owner line
-  const ownerLabel = s.ownerId === tabId ? 'LOCAL (You)' : s.ownerId ? `REMOTE (#${shortId(s.ownerId)})` : 'NONE';
-  els.ownerSummary.textContent = `State: ${s.ownership} · Owner: ${ownerLabel} · Epoch ${s.epoch}`;
+  const ownerLabel = s.ownership === 'OFFERING'
+    ? 'Crossing to the partner window'
+    : s.ownership === 'REMOTE'
+      ? 'In the partner window'
+      : s.ownership === 'LOCAL'
+        ? 'In this window'
+        : 'No ball in motion';
+  els.ownerSummary.textContent = ownerLabel;
 
   // Sidebar telemetry
-  els.peerCount.textContent = `${peers.length} ${peers.length === 1 ? 'peer' : 'peers'}`;
+  els.peerCount.textContent = `${peers.length + 1} ${peers.length + 1 === 1 ? 'window' : 'windows'}`;
   els.kvPos.textContent = `${Math.round(s.geometry.screenX)}, ${Math.round(s.geometry.screenY)}`;
   els.kvSize.textContent = `${s.geometry.canvasWidth} × ${s.geometry.canvasHeight}`;
 
@@ -712,7 +765,26 @@ function syncUI(force = false) {
   }
 
   els.kvRtt.textContent = s.stats.lastRttMs !== null ? `${s.stats.lastRttMs} ms` : '—';
-  els.kvTransfers.textContent = `${s.stats.sent} sent / ${s.stats.received} recv`;
+  const transferState = s.peerDisconnectedWithBall
+    ? 'lost'
+    : s.ownership === 'OFFERING'
+      ? 'moving'
+      : s.ownership === 'REMOTE'
+        ? 'remote'
+        : s.ownership === 'LOCAL'
+          ? 'local'
+          : 'ready';
+  for (const state of ['lost', 'moving', 'remote', 'local', 'ready']) {
+    els.kvTransferState.classList.toggle(`is-transfer-${state}`, state === transferState);
+  }
+  els.kvTransferState.textContent = {
+    lost: 'Partner disconnected',
+    moving: 'Crossing to partner',
+    remote: 'In partner window',
+    local: 'In this window',
+    ready: 'Ready to send',
+  }[transferState];
+  els.kvTransfers.textContent = `${s.stats.sent} sent · ${s.stats.received} received`;
   els.kvSafety.textContent = `${s.stats.rollbacks} rb / ${s.stats.deduped} dup`;
 
   renderTopology(neighbors);
@@ -772,8 +844,8 @@ function drawPortalBeams(w, h, neighbors, t) {
     ctx.restore();
   };
 
-  if (leftPeer) drawBeam('left', leftPeer, '#22d3ee');
-  if (rightPeer) drawBeam('right', rightPeer, '#a78bfa');
+  if (leftPeer) drawBeam('left', leftPeer, '#76ddf5');
+  if (rightPeer) drawBeam('right', rightPeer, '#45e6b0');
 }
 
 function drawWallFlashes(w, h) {
@@ -819,13 +891,13 @@ function drawRemoteRadar(w, h, t) {
   const pulseAlpha = Math.max(0, 1 - (pulseR - 40) / 44) * 0.35;
 
   ctx.save();
-  ctx.strokeStyle = `rgba(167, 139, 250, ${pulseAlpha})`;
+  ctx.strokeStyle = `rgba(118, 221, 245, ${pulseAlpha})`;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+  ctx.strokeStyle = 'rgba(118, 221, 245, 0.45)';
   ctx.setLineDash([4, 4]);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -833,68 +905,122 @@ function drawRemoteRadar(w, h, t) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.fillStyle = 'rgba(167, 139, 250, 0.85)';
+  ctx.fillStyle = 'rgba(234, 247, 255, 0.88)';
   ctx.font = '600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const owner = engine.state.ownerId ? `#${shortId(engine.state.ownerId)}` : 'PEER';
-  ctx.fillText(`BALL IN ${owner}`, cx, cy - 6);
+  ctx.fillText(`SNOWBALL IN ${owner}`, cx, cy - 6);
 
-  ctx.fillStyle = 'rgba(162, 176, 199, 0.72)';
+  ctx.fillStyle = 'rgba(162, 198, 211, 0.78)';
   ctx.font = '500 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(`epoch ${engine.state.epoch} · awaiting return`, cx, cy + 12);
   ctx.restore();
 }
 
 function drawBallAndTrail(ball, isOffering, t) {
-  // Trail
+  if (ui.trail.length > 1) {
+    const first = ui.trail[0];
+    const last = ui.trail[ui.trail.length - 1];
+    const trail = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+    trail.addColorStop(0, 'rgba(118, 221, 245, 0)');
+    trail.addColorStop(1, 'rgba(234, 247, 255, 0.68)');
+    ctx.save();
+    ctx.globalAlpha = isOffering ? 0.35 : 0.72;
+    ctx.strokeStyle = trail;
+    ctx.lineWidth = Math.max(2, ball.radius * 0.28);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (let i = 1; i < ui.trail.length; i += 1) {
+      ctx.lineTo(ui.trail[i].x, ui.trail[i].y);
+    }
+    ctx.lineTo(ball.x, ball.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (let i = 0; i < ui.trail.length; i += 1) {
     const pt = ui.trail[i];
     const ratio = (i + 1) / ui.trail.length;
     ctx.save();
-    ctx.globalAlpha = ratio * (isOffering ? 0.25 : 0.42);
-    ctx.fillStyle = ball.color;
+    ctx.globalAlpha = ratio * (isOffering ? 0.16 : 0.28);
+    ctx.fillStyle = '#b9f1ff';
     ctx.beginPath();
-    ctx.arc(pt.x, pt.y, Math.max(2, ball.radius * ratio * 0.78), 0, Math.PI * 2);
+    ctx.arc(pt.x, pt.y, Math.max(1.2, ball.radius * ratio * 0.34), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // Outer glow
-  const glowR = ball.radius * (isOffering ? 2.6 + 0.5 * Math.sin(t * 0.02) : 2.3);
-  const glow = ctx.createRadialGradient(ball.x, ball.y, ball.radius * 0.3, ball.x, ball.y, glowR);
-  glow.addColorStop(0, ball.color);
-  glow.addColorStop(0.45, 'rgba(34, 211, 238, 0.22)');
+  const glowR = ball.radius * (isOffering ? 2.9 + 0.45 * Math.sin(t * 0.018) : 2.5);
+  const glow = ctx.createRadialGradient(ball.x, ball.y, ball.radius * 0.2, ball.x, ball.y, glowR);
+  glow.addColorStop(0, 'rgba(234, 247, 255, 0.78)');
+  glow.addColorStop(0.3, 'rgba(118, 221, 245, 0.32)');
+  glow.addColorStop(0.62, 'rgba(69, 230, 176, 0.1)');
   glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, glowR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Solid sphere with specular highlight
   const core = ctx.createRadialGradient(
-    ball.x - ball.radius * 0.35,
-    ball.y - ball.radius * 0.35,
-    ball.radius * 0.1,
+    ball.x - ball.radius * 0.38,
+    ball.y - ball.radius * 0.42,
+    ball.radius * 0.06,
     ball.x,
     ball.y,
     ball.radius
   );
   core.addColorStop(0, '#ffffff');
-  core.addColorStop(0.32, ball.color);
-  core.addColorStop(1, '#0b1624');
+  core.addColorStop(0.22, 'rgba(234, 247, 255, 0.96)');
+  core.addColorStop(0.58, '#76ddf5');
+  core.addColorStop(1, '#0b2030');
 
   ctx.save();
-  ctx.globalAlpha = isOffering ? 0.72 : 1;
+  ctx.globalAlpha = isOffering ? 0.82 : 0.96;
   ctx.fillStyle = core;
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-  ctx.lineWidth = 1.2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius * 0.96, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.globalAlpha *= 0.36;
+  ctx.strokeStyle = 'rgba(234, 247, 255, 0.86)';
+  ctx.lineWidth = Math.max(0.7, ball.radius * 0.055);
+  ctx.beginPath();
+  ctx.moveTo(ball.x - ball.radius * 0.82, ball.y - ball.radius * 0.1);
+  ctx.lineTo(ball.x - ball.radius * 0.12, ball.y - ball.radius * 0.7);
+  ctx.lineTo(ball.x + ball.radius * 0.72, ball.y - ball.radius * 0.16);
+  ctx.moveTo(ball.x - ball.radius * 0.52, ball.y + ball.radius * 0.68);
+  ctx.lineTo(ball.x + ball.radius * 0.04, ball.y + ball.radius * 0.08);
+  ctx.lineTo(ball.x + ball.radius * 0.7, ball.y + ball.radius * 0.7);
   ctx.stroke();
   ctx.restore();
+
+  ctx.strokeStyle = 'rgba(234, 247, 255, 0.82)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.beginPath();
+  ctx.arc(ball.x - ball.radius * 0.34, ball.y - ball.radius * 0.39, Math.max(1, ball.radius * 0.11), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  for (let i = 0; i < 4; i += 1) {
+    const angle = t * 0.0012 + (Math.PI * 2 * i) / 4;
+    const orbit = ball.radius * (1.24 + 0.08 * Math.sin(t * 0.002 + i));
+    ctx.save();
+    ctx.globalAlpha = 0.34 + 0.2 * Math.sin(t * 0.004 + i);
+    ctx.fillStyle = i % 2 ? '#eaf7ff' : '#76ddf5';
+    ctx.beginPath();
+    ctx.arc(ball.x + Math.cos(angle) * orbit, ball.y + Math.sin(angle) * orbit, i % 2 ? 1.2 : 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawDragAim() {
@@ -905,7 +1031,7 @@ function drawDragAim() {
   const dist = Math.hypot(dx, dy);
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+  ctx.strokeStyle = 'rgba(118, 221, 245, 0.8)';
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 5]);
   ctx.beginPath();
@@ -914,8 +1040,8 @@ function drawDragAim() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
-  ctx.strokeStyle = '#22d3ee';
+  ctx.fillStyle = 'rgba(118, 221, 245, 0.2)';
+  ctx.strokeStyle = '#76ddf5';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(startX, startY, 14, 0, Math.PI * 2);
@@ -946,6 +1072,37 @@ function drawRipples(dt) {
     ctx.beginPath();
     ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawIceParticles(dt) {
+  for (let i = ui.iceParticles.length - 1; i >= 0; i -= 1) {
+    const particle = ui.iceParticles[i];
+    particle.age += dt * 1000;
+    if (particle.age >= particle.lifetime) {
+      ui.iceParticles.splice(i, 1);
+      continue;
+    }
+
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.vx *= 0.985;
+    particle.vy = particle.vy * 0.985 + 9 * dt;
+    const fade = 1 - particle.age / particle.lifetime;
+
+    ctx.save();
+    ctx.globalAlpha = fade * 0.82;
+    ctx.fillStyle = '#b9f1ff';
+    ctx.shadowColor = 'rgba(118, 221, 245, 0.7)';
+    ctx.shadowBlur = 5;
+    ctx.beginPath();
+    ctx.moveTo(particle.x, particle.y - particle.radius);
+    ctx.lineTo(particle.x + particle.radius * 0.65, particle.y);
+    ctx.lineTo(particle.x, particle.y + particle.radius);
+    ctx.lineTo(particle.x - particle.radius * 0.65, particle.y);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -981,9 +1138,10 @@ function frame(ts) {
       spawnRipple(
         stepRes.portalExit.ball.x,
         stepRes.portalExit.ball.y,
-        stepRes.portalExit.edge === 'left' ? '#22d3ee' : '#a78bfa',
+        '#76ddf5',
         115
       );
+      spawnIceBurst(stepRes.portalExit.ball.x, stepRes.portalExit.ball.y, 10);
       syncUI(true);
     }
 
@@ -1001,6 +1159,7 @@ function frame(ts) {
   if (engine.state.ownership === 'LOCAL' && engine.state.ball) {
     ui.trail.push({ x: engine.state.ball.x, y: engine.state.ball.y });
     if (ui.trail.length > MAX_TRAIL_POINTS) ui.trail.shift();
+    spawnIceTrailShard(engine.state.ball, ts);
   } else if (engine.state.ownership === 'REMOTE') {
     ui.trail = [];
   }
@@ -1018,6 +1177,7 @@ function frame(ts) {
   drawPortalBeams(w, h, neighbors, ts);
   drawWallFlashes(w, h);
   drawRipples(dt);
+  drawIceParticles(dt);
 
   if (engine.state.ball && (engine.state.ownership === 'LOCAL' || engine.state.ownership === 'OFFERING')) {
     drawBallAndTrail(engine.state.ball, engine.state.ownership === 'OFFERING', ts);

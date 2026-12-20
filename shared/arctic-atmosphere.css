@@ -1,0 +1,362 @@
+:root {
+  --arctic-midnight: #07111c;
+  --arctic-blue: #0b2030;
+  --arctic-emerald: #45e6b0;
+  --arctic-cyan: #76ddf5;
+  --arctic-frost: #eaf7ff;
+  --arctic-violet: #a99bff;
+  --arctic-gold: #e8c879;
+}
+
+.arctic-atmosphere {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  contain: strict;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(11, 32, 48, .3), transparent 66%),
+    linear-gradient(180deg, rgba(7, 17, 28, .16), transparent 60%);
+}
+
+.arctic-atmosphere__aurora,
+.arctic-atmosphere__frost,
+.arctic-atmosphere__flakes,
+.arctic-atmosphere__holiday,
+.arctic-atmosphere__detail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.arctic-atmosphere__aurora {
+  inset: -25% -15% 28%;
+  opacity: .72;
+  mix-blend-mode: screen;
+  transform: translate3d(var(--arctic-pointer-x, 0px), var(--arctic-pointer-y, 0px), 0);
+  will-change: transform;
+}
+
+.arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(69, 230, 176, .13), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(118, 221, 245, .1), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .075), transparent 76%);
+  animation: arctic-aurora-veil 46s ease-in-out infinite alternate;
+}
+
+.arctic-atmosphere__aurora--ribbon {
+  inset: -17% -30% 42%;
+  opacity: .45;
+  background:
+    linear-gradient(112deg, transparent 12%, rgba(69, 230, 176, .035) 24%, rgba(69, 230, 176, .13) 37%, rgba(118, 221, 245, .07) 45%, transparent 57%),
+    linear-gradient(72deg, transparent 40%, rgba(118, 221, 245, .035) 53%, rgba(169, 155, 255, .09) 64%, transparent 78%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 8%, #000 36%, #000 76%, transparent);
+  mask-image: linear-gradient(180deg, transparent 8%, #000 36%, #000 76%, transparent);
+  animation: arctic-aurora-ribbon 58s ease-in-out infinite alternate;
+}
+
+.arctic-atmosphere__frost {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 28vw 14vh at 0% 0%, rgba(118, 221, 245, .075), transparent 82%),
+    radial-gradient(ellipse 28vw 14vh at 100% 0%, rgba(169, 155, 255, .045), transparent 82%),
+    radial-gradient(ellipse 26vw 12vh at 0% 100%, rgba(118, 221, 245, .06), transparent 84%),
+    radial-gradient(ellipse 30vw 13vh at 100% 100%, rgba(69, 230, 176, .055), transparent 84%),
+    linear-gradient(180deg, transparent 88%, rgba(234, 247, 255, .035));
+  opacity: .72;
+}
+
+.arctic-atmosphere__frost::before {
+  position: absolute;
+  inset: -150px 0;
+  content: "";
+  pointer-events: none;
+  opacity: .2;
+  background:
+    repeating-linear-gradient(105deg, transparent 0 8px, rgba(118, 221, 245, .5) 8.5px 9px, transparent 9.5px 17px) left top / 12px 150px repeat-y,
+    repeating-linear-gradient(105deg, transparent 0 8px, rgba(118, 221, 245, .4) 8.5px 9px, transparent 9.5px 17px) right top / 12px 150px repeat-y;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 4%, transparent 96%, #000);
+  mask-image: linear-gradient(90deg, #000, transparent 4%, transparent 96%, #000);
+  animation: arctic-edge-rain 28s linear infinite;
+  will-change: transform;
+}
+
+.arctic-atmosphere__frost::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: clamp(24px, 5vh, 42px);
+  content: "";
+  background:
+    linear-gradient(180deg, transparent 28%, rgba(234, 247, 255, .075) 100%),
+    radial-gradient(ellipse 180px 30px at 0% 115%, rgba(234, 247, 255, .24) 0 42%, transparent 76%),
+    radial-gradient(ellipse 230px 24px at 16% 120%, rgba(118, 221, 245, .11) 0 46%, transparent 76%),
+    radial-gradient(ellipse 190px 30px at 100% 118%, rgba(234, 247, 255, .22) 0 42%, transparent 76%),
+    radial-gradient(ellipse 240px 24px at 84% 120%, rgba(118, 221, 245, .1) 0 46%, transparent 76%);
+  opacity: .58;
+}
+
+.arctic-atmosphere__flakes {
+  inset: -12vh 0 -12vh;
+}
+
+.arctic-flake,
+.arctic-ice {
+  position: absolute;
+  top: -12vh;
+  left: var(--flake-x);
+  display: block;
+  color: rgba(234, 247, 255, .72);
+  text-shadow: 0 0 8px rgba(118, 221, 245, .35);
+  animation: arctic-fall var(--flake-duration) linear var(--flake-delay) infinite;
+}
+
+.arctic-flake--far {
+  font-size: var(--flake-size);
+  opacity: .3;
+  filter: blur(.25px);
+}
+
+.arctic-flake--near {
+  font-size: var(--flake-size);
+  opacity: .58;
+  text-shadow: 0 0 12px rgba(118, 221, 245, .48);
+}
+
+.arctic-ice {
+  top: -10vh;
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, rgba(118, 221, 245, .7), transparent);
+  opacity: .45;
+  transform: rotate(20deg);
+  animation-name: arctic-ice-fall;
+}
+
+.arctic-atmosphere__holiday {
+  position: absolute;
+  inset: auto;
+  width: 76px;
+  height: 54px;
+  background: var(--arctic-holiday-art) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.arctic-atmosphere__detail {
+  position: absolute;
+  inset: auto;
+  width: 20px;
+  height: 28px;
+  background: var(--arctic-detail-art) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.arctic-atmosphere__detail--cadence {
+  right: 0;
+  bottom: 0;
+  opacity: .36;
+}
+
+.arctic-atmosphere__detail--portal {
+  right: 0;
+  bottom: 0;
+  opacity: .38;
+}
+
+.arctic-atmosphere__holiday--cadence {
+  top: 3px;
+  right: 18px;
+  width: 54px;
+  height: 20px;
+  opacity: .48;
+}
+
+.arctic-atmosphere__holiday--pixel {
+  right: 0;
+  bottom: 8px;
+  width: 34px;
+  height: 39px;
+  opacity: .3;
+}
+
+.arctic-atmosphere__holiday--portal {
+  top: 0;
+  left: 148px;
+  width: 74px;
+  height: 18px;
+  opacity: 0;
+  animation: arctic-sleigh-crossing 110s linear infinite;
+  will-change: transform, opacity;
+}
+
+.arctic-atmosphere__holiday--logstream {
+  right: 0;
+  bottom: 10px;
+  width: 54px;
+  height: 24px;
+  opacity: .24;
+}
+
+.arctic-atmosphere__holiday--gatecraft {
+  right: 0;
+  bottom: 10px;
+  width: 24px;
+  height: 20px;
+  opacity: .28;
+}
+
+.arctic-atmosphere__holiday--home {
+  right: 4px;
+  bottom: 8px;
+  width: 40px;
+  height: 52px;
+  opacity: .18;
+}
+
+@keyframes arctic-sleigh-crossing {
+  0%, 3% {
+    opacity: 0;
+    transform: translateX(-180px);
+  }
+  7%, 25% {
+    opacity: .2;
+  }
+  29% {
+    opacity: 0;
+    transform: translateX(calc(100vw + 180px));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(100vw + 180px));
+  }
+}
+
+#sw-nav,
+.sw-page,
+.ls-app,
+.gc-app {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-arctic-world="home"] .mc-page {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-arctic-world="home"] #sw-nav {
+  position: relative;
+  z-index: 3;
+}
+
+.arctic-paused .arctic-atmosphere * {
+  animation-play-state: paused !important;
+}
+
+@keyframes arctic-aurora-veil {
+  from { transform: translate3d(calc(var(--arctic-pointer-x, 0px) - 1.5%), var(--arctic-pointer-y, 0px), 0) scale(1.02); }
+  to { transform: translate3d(calc(var(--arctic-pointer-x, 0px) + 1.5%), calc(var(--arctic-pointer-y, 0px) + 1.5%), 0) scale(1.1); }
+}
+
+@keyframes arctic-aurora-ribbon {
+  from { transform: translate3d(calc(var(--arctic-pointer-x, 0px) + 1%), var(--arctic-pointer-y, 0px), 0) rotate(-3deg) scaleX(.96); }
+  to { transform: translate3d(calc(var(--arctic-pointer-x, 0px) - 1%), calc(var(--arctic-pointer-y, 0px) + 1%), 0) rotate(3deg) scaleX(1.06); }
+}
+
+@keyframes arctic-fall {
+  0% { transform: translate3d(0, -4vh, 0) rotate(0deg); }
+  36% { transform: translate3d(calc(var(--flake-drift) * .38), 37vh, 0) rotate(125deg); }
+  72% { transform: translate3d(calc(var(--flake-drift) * -.16), 76vh, 0) rotate(255deg); }
+  100% { transform: translate3d(var(--flake-drift), 116vh, 0) rotate(360deg); }
+}
+
+@keyframes arctic-ice-fall {
+  0% { transform: translate3d(0, -6vh, 0) rotate(20deg); }
+  100% { transform: translate3d(var(--flake-drift), 116vh, 0) rotate(70deg); }
+}
+
+@keyframes arctic-edge-rain {
+  to { transform: translateY(150px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arctic-atmosphere__aurora,
+  .arctic-flake,
+  .arctic-ice,
+  .arctic-atmosphere__holiday--portal {
+    animation: none !important;
+  }
+
+  .arctic-atmosphere__holiday--portal {
+    opacity: .12;
+    transform: translateX(16vw);
+  }
+
+  .arctic-flake,
+  .arctic-ice {
+    display: none;
+  }
+
+  .arctic-atmosphere__frost::before {
+    animation: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .arctic-atmosphere__holiday,
+  .arctic-atmosphere__detail {
+    display: none;
+  }
+
+  .arctic-atmosphere__frost::after {
+    height: 18px;
+    opacity: .28;
+  }
+}
+
+html[data-arctic-world="home"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(69, 230, 176, .12), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(118, 221, 245, .11), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .05), transparent 76%);
+}
+
+html[data-arctic-world="cadence"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(118, 221, 245, .12), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(69, 230, 176, .08), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .06), transparent 76%);
+}
+
+html[data-arctic-world="pixel"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(69, 230, 176, .11), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(118, 221, 245, .08), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(232, 200, 121, .045), transparent 76%);
+}
+
+html[data-arctic-world="portal"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(118, 221, 245, .14), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(69, 230, 176, .1), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .055), transparent 76%);
+}
+
+html[data-arctic-world="logstream"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(69, 230, 176, .1), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(118, 221, 245, .11), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .05), transparent 76%);
+}
+
+html[data-arctic-world="gatecraft"] .arctic-atmosphere__aurora--veil {
+  background:
+    radial-gradient(ellipse 44% 34% at 17% 49%, rgba(69, 230, 176, .12), transparent 75%),
+    radial-gradient(ellipse 48% 31% at 51% 31%, rgba(118, 221, 245, .07), transparent 76%),
+    radial-gradient(ellipse 34% 27% at 81% 50%, rgba(169, 155, 255, .045), transparent 76%);
+}

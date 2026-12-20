@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CadenceLock — Challenge 01 | SCRIPT WARS 2026</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="../shared/motion.css" />
+  <link rel="stylesheet" href="../shared/challenge-theme.css?v=9" />
+  <link rel="stylesheet" href="../shared/arctic-atmosphere.css?v=1" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./experience.css" />
 </head>
 <body>
   <div id="sw-nav" data-challenge="1"></div>
@@ -15,11 +18,10 @@
     <!-- Header -->
     <header class="cl-header">
       <div>
-        <div class="cl-eyebrow">Challenge 01 &middot; Input Timing &amp; Authentication &middot; 100 PTS</div>
+        <div class="cl-eyebrow">Challenge 01 &middot; Typing rhythm</div>
         <h1 class="cl-title">CadenceLock</h1>
         <p class="cl-subtitle">
-          High-resolution keystroke-dynamics authentication capturing dwell (hold) and flight (inter-key latency)
-          intervals via <code>performance.now()</code> with paste blocking, repeat rejection, and Backspace-safe timing buffers.
+          Teach CadenceLock your rhythm, then see how naturally it returns. Your phrase and timing stay on this device.
         </p>
       </div>
       <div class="cl-header__right">
@@ -34,74 +36,30 @@
       <button id="security-alert-dismiss" type="button" class="cl-alert__dismiss">Dismiss</button>
     </div>
 
-    <!-- Security & Capture Diagnostics Telemetry -->
-    <section class="cl-telemetry" aria-label="Security guard diagnostics">
-      <div class="cl-stat-chip" id="chip-paste">
-        <span class="cl-stat-chip__label">Paste Blocked</span>
-        <span class="cl-stat-chip__val" id="diag-paste">0</span>
-      </div>
-      <div class="cl-stat-chip" id="chip-drop">
-        <span class="cl-stat-chip__label">Drop Blocked</span>
-        <span class="cl-stat-chip__val" id="diag-drop">0</span>
-      </div>
-      <div class="cl-stat-chip" id="chip-repeat">
-        <span class="cl-stat-chip__label">Repeats Ignored</span>
-        <span class="cl-stat-chip__val" id="diag-repeat">0</span>
-      </div>
-      <div class="cl-stat-chip" id="chip-backspace">
-        <span class="cl-stat-chip__label">Backspaces Synced</span>
-        <span class="cl-stat-chip__val" id="diag-backspace">0</span>
-      </div>
-      <div class="cl-stat-chip" id="chip-desync">
-        <span class="cl-stat-chip__label">Desync Resets</span>
-        <span class="cl-stat-chip__val" id="diag-desync">0</span>
-      </div>
-    </section>
-
-    <!-- Main Two-Column Console -->
+    <!-- Main rhythm experience -->
     <div class="cl-grid">
-      <!-- LEFT COLUMN: Workflow, Capture, Verdict, Tolerance -->
       <div class="cl-col">
-        <!-- Enrollment / Verification Capture Panel -->
-        <section class="sw-panel" aria-labelledby="capture-panel-title">
-          <div class="sw-panel__header">
-            <h2 class="sw-panel__title" id="capture-panel-title">Keystroke Capture Console</h2>
-            <button id="btn-switch-mode" type="button" class="sw-btn sw-btn--sm" disabled>Switch to Enroll</button>
-          </div>
-          <div class="sw-panel__body">
-            <!-- Step Progress Indicator -->
-            <div class="cl-stepper" id="workflow-stepper" aria-label="Enrollment progress">
-              <div class="cl-step is-active" id="step-1">
-                <span class="cl-step__k">Step 1</span>
-                <span class="cl-step__v">Sample 1/3</span>
-              </div>
-              <div class="cl-step" id="step-2">
-                <span class="cl-step__k">Step 2</span>
-                <span class="cl-step__v">Sample 2/3</span>
-              </div>
-              <div class="cl-step" id="step-3">
-                <span class="cl-step__k">Step 3</span>
-                <span class="cl-step__v">Sample 3/3</span>
-              </div>
-              <div class="cl-step" id="step-4">
-                <span class="cl-step__k">Step 4</span>
-                <span class="cl-step__v">Verify</span>
-              </div>
+        <section class="cl-capture" aria-labelledby="capture-panel-title">
+          <div class="cl-capture__heading">
+            <div>
+              <span class="cl-eyebrow">A rhythm, remembered</span>
+              <h2 class="cl-capture__title" id="capture-panel-title">Type the phrase as you would normally.</h2>
             </div>
+            <button id="btn-switch-mode" type="button" class="cl-text-control" disabled>Switch to Enroll</button>
+          </div>
 
-            <!-- Passphrase Config -->
+          <div class="cl-stepper" id="workflow-stepper" aria-label="Enrollment progress">
+            <div class="cl-step is-active" id="step-1"><span class="cl-step__k">01</span><span class="cl-step__v">Sample 1 of 3</span></div>
+            <div class="cl-step" id="step-2"><span class="cl-step__k">02</span><span class="cl-step__v">Sample 2 of 3</span></div>
+            <div class="cl-step" id="step-3"><span class="cl-step__k">03</span><span class="cl-step__v">Sample 3 of 3</span></div>
+            <div class="cl-step" id="step-4"><span class="cl-step__k">04</span><span class="cl-step__v">Verify</span></div>
+          </div>
+
+          <details class="cl-phrase-settings">
+            <summary>Change passphrase</summary>
             <div class="cl-pass-config">
-              <label for="passphrase-input">Target Passphrase (Custom or Default)</label>
-              <input
-                id="passphrase-input"
-                type="text"
-                class="sw-input"
-                value="script wars 2026"
-                maxlength="48"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Enter passphrase..."
-              />
+              <label for="passphrase-input">Custom passphrase</label>
+              <input id="passphrase-input" type="text" class="sw-input" value="script wars 2026" maxlength="48" autocomplete="off" spellcheck="false" placeholder="Enter passphrase..." />
               <button id="btn-apply-passphrase" type="button" class="sw-btn sw-btn--sm">Apply</button>
               <div class="cl-presets" aria-label="Passphrase presets">
                 <button type="button" class="cl-preset-btn" data-passphrase="script wars 2026">script wars 2026</button>
@@ -109,82 +67,63 @@
                 <button type="button" class="cl-preset-btn" data-passphrase="zero trust 42">zero trust 42</button>
               </div>
             </div>
+          </details>
 
-            <!-- Character-by-character live guide -->
-            <div class="cl-guide-wrap">
-              <div class="cl-guide-label">
-                <span id="guide-mode-label">Type Sample 1 of 3</span>
-                <span id="guide-len-label">0 / 16 chars</span>
-              </div>
-              <div id="passphrase-guide" class="cl-guide" aria-hidden="true"></div>
+          <div class="cl-guide-wrap">
+            <div class="cl-guide-label">
+              <span id="guide-mode-label">Type Sample 1 of 3</span>
+              <span id="guide-len-label">0 / 16 chars</span>
             </div>
-
-            <!-- Hardened Capture Input -->
-            <div class="cl-capture-box">
-              <label for="timing-input" class="sw-sr-only">Keystroke timing capture input</label>
-              <input
-                id="timing-input"
-                type="text"
-                class="cl-capture-input"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                spellcheck="false"
-                data-gramm="false"
-                placeholder="Click here and type the passphrase naturally..."
-              />
-            </div>
-
-            <!-- Live Per-Key Readouts -->
-            <div class="cl-live-row">
-              <div class="cl-live-item">
-                <span>Buffer Sync</span>
-                <strong id="live-sync">0 / 0</strong>
-              </div>
-              <div class="cl-live-item">
-                <span>Last Dwell</span>
-                <strong id="live-dwell">&mdash;</strong>
-              </div>
-              <div class="cl-live-item">
-                <span>Last Flight</span>
-                <strong id="live-flight">&mdash;</strong>
-              </div>
-              <div class="cl-live-item">
-                <span>Elapsed</span>
-                <strong id="live-elapsed">0 ms</strong>
-              </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="cl-actions">
-              <button id="btn-submit" type="button" class="sw-btn sw-btn--primary">Record Sample 1/3</button>
-              <button id="btn-clear-sample" type="button" class="sw-btn">Clear Buffer</button>
-            </div>
-            <p class="cl-hint" id="capture-hint">
-              Press <strong>Enter</strong> to submit when finished. Paste, drag-drop, and key repeats are blocked strictly.
-            </p>
-
-            <!-- Captured Enrollment Samples -->
-            <div id="enrollment-samples-wrap" class="cl-samples-list" hidden></div>
+            <div id="passphrase-guide" class="cl-guide" aria-label="Passphrase to type"></div>
           </div>
+
+          <div class="cl-capture-box">
+            <label for="timing-input" class="sw-sr-only">Keystroke timing capture input</label>
+            <input id="timing-input" type="text" class="cl-capture-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-gramm="false" placeholder="Click here, then type naturally" />
+          </div>
+
+          <div class="cl-wave" aria-hidden="true">
+            <div class="cl-wave__caption"><span>YOUR RHYTHM</span><span id="wave-state">LISTENING</span></div>
+            <svg class="cl-wave__art" viewBox="0 0 1000 180" preserveAspectRatio="none">
+              <path class="cl-wave__trace cl-wave__trace--echo" id="rhythm-wave-echo" d="M0 94 C120 94 130 72 250 88 S380 116 500 91 S640 68 750 90 S890 110 1000 82"></path>
+              <path class="cl-wave__trace" id="rhythm-wave-path" d="M0 94 C120 94 130 72 250 88 S380 116 500 91 S640 68 750 90 S890 110 1000 82"></path>
+              <path class="cl-wave__horizon" d="M0 140 H1000"></path>
+            </svg>
+          </div>
+
+          <div class="cl-live-row">
+            <div class="cl-live-item"><span>Rhythm captured</span><strong id="live-sync">0 / 0</strong></div>
+            <div class="cl-live-item"><span>Elapsed</span><strong id="live-elapsed">0 ms</strong></div>
+            <span class="sw-sr-only" id="live-dwell">&mdash;</span>
+            <span class="sw-sr-only" id="live-flight">&mdash;</span>
+          </div>
+
+          <div class="cl-actions">
+            <button id="btn-submit" type="button" class="cl-submit">Record Sample 1 of 3 <span aria-hidden="true">↗</span></button>
+            <button id="btn-clear-sample" type="button" class="cl-text-control">Clear this attempt</button>
+          </div>
+          <p class="cl-hint" id="capture-hint">Type naturally. Your phrase and timing stay in this browser.</p>
+          <div id="enrollment-samples-wrap" class="cl-samples-list" hidden></div>
         </section>
 
         <!-- Verdict Banner -->
         <section id="verdict-card" class="cl-verdict" aria-live="polite">
           <div class="cl-verdict__top">
             <div>
-              <div class="cl-step__k">Authentication Verdict</div>
-              <div id="verdict-badge" class="cl-verdict__badge">AWAITING ENROLLMENT</div>
+              <div class="cl-step__k">Your result</div>
+              <div id="verdict-badge" class="cl-verdict__badge">READY WHEN YOU ARE</div>
             </div>
             <div style="text-align: right;">
-              <div class="cl-step__k">Similarity Score</div>
+              <div class="cl-step__k">Match confidence</div>
               <div id="verdict-score" class="cl-verdict__score">&mdash;</div>
             </div>
           </div>
           <p id="verdict-reason" class="cl-verdict__reason">
-            Complete 3 consistent passphrase samples to build your statistical rhythm profile.
+            Complete three samples to teach CadenceLock your natural rhythm.
           </p>
-          <div class="cl-subscores">
+          <details class="cl-analysis">
+            <summary>How the match was scored</summary>
+            <div class="cl-subscores">
             <div class="cl-subscore">
               <div class="cl-subscore__label">
                 <span>Dwell (38%)</span>
@@ -206,104 +145,54 @@
               </div>
               <div class="cl-meter"><div id="sub-rhythm-bar" class="cl-meter__fill cl-meter__fill--ok" style="width: 0%;"></div></div>
             </div>
-          </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            </div>
+            <div class="cl-verdict__flags">
             <span id="badge-text-match" class="sw-badge">TEXT: &mdash;</span>
             <span id="badge-len-match" class="sw-badge">LENGTH: &mdash;</span>
             <span id="badge-duration" class="sw-badge">DURATION: &mdash;</span>
-          </div>
+            </div>
+          </details>
         </section>
 
-        <!-- Tolerance Threshold & Profile Controls -->
-        <section class="sw-panel" aria-labelledby="controls-panel-title">
-          <div class="sw-panel__header">
-            <h2 class="sw-panel__title" id="controls-panel-title">Tolerance &amp; Profile Management</h2>
-            <span class="sw-badge sw-badge--violet">LIVE RE-EVAL</span>
-          </div>
-          <div class="sw-panel__body">
-            <div class="cl-slider-head">
-              <label for="threshold-slider" style="font-weight: 600; font-size: 13px;">Match Threshold (Strictness)</label>
-              <span id="threshold-display" class="cl-slider-val">72%</span>
-            </div>
-            <input
-              id="threshold-slider"
-              type="range"
-              class="cl-range"
-              min="40"
-              max="98"
-              step="1"
-              value="72"
-            />
-            <div class="cl-range-ticks">
-              <span>40% Lenient</span>
-              <span>72% Balanced</span>
-              <span>98% Ultra-Strict</span>
-            </div>
-            <div class="cl-actions">
-              <button type="button" class="cl-preset-btn" data-threshold="60">Lenient (60%)</button>
-              <button type="button" class="cl-preset-btn" data-threshold="72">Balanced (72%)</button>
-              <button type="button" class="cl-preset-btn" data-threshold="85">Strict (85%)</button>
-            </div>
-
-            <div class="cl-profile-actions">
-              <button id="btn-export-profile" type="button" class="sw-btn sw-btn--sm" disabled>Export Profile JSON</button>
-              <button id="btn-import-profile" type="button" class="sw-btn sw-btn--sm">Import Profile JSON</button>
-              <button id="btn-reset-profile" type="button" class="sw-btn sw-btn--danger sw-btn--sm">Reset Profile</button>
-              <input id="import-file-input" type="file" accept="application/json,.json" hidden />
-            </div>
-          </div>
-        </section>
       </div>
 
       <!-- RIGHT COLUMN: Visualization, History, Per-Key Audit -->
       <div class="cl-col">
-        <!-- Match Visualizer Canvas -->
-        <section class="sw-panel" aria-labelledby="viz-panel-title">
-          <div class="sw-panel__header">
-            <h2 class="sw-panel__title" id="viz-panel-title">Rhythm Profile Match Visualizer</h2>
+        <section class="cl-visualizer" aria-labelledby="viz-panel-title">
+          <div class="cl-visualizer__heading">
+            <h2 id="viz-panel-title">A rhythm takes shape.</h2>
+            <span>The trace follows each keystroke.</span>
+          </div>
+          <details class="cl-analysis">
+            <summary>Timing analysis</summary>
+            <div class="cl-chart-wrap" id="chart-wrap">
+              <canvas id="rhythm-canvas" class="cl-chart-canvas" aria-label="Enrolled timing pattern compared with the current attempt"></canvas>
+              <div id="chart-tooltip" class="cl-chart-tooltip" hidden></div>
+            </div>
             <div class="cl-chart-tabs" role="tablist" aria-label="Timing metric selector">
               <button type="button" class="sw-btn sw-btn--sm is-active" data-chart-mode="both" role="tab" aria-selected="true">Both</button>
               <button type="button" class="sw-btn sw-btn--sm" data-chart-mode="dwell" role="tab" aria-selected="false">Dwell</button>
               <button type="button" class="sw-btn sw-btn--sm" data-chart-mode="flight" role="tab" aria-selected="false">Flight</button>
             </div>
-          </div>
-          <div class="sw-panel__body">
-            <div class="cl-chart-wrap" id="chart-wrap">
-              <canvas id="rhythm-canvas" class="cl-chart-canvas" aria-label="Enrolled mean rhythm band vs candidate keystroke bars"></canvas>
-              <div id="chart-tooltip" class="cl-chart-tooltip" hidden></div>
-            </div>
             <div class="cl-legend">
-              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--band"></span>Enrolled &mu; &plusmn; &sigma; Band</span>
-              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--mean"></span>Enrolled Mean</span>
-              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--ok"></span>Match (&le;1&sigma;)</span>
-              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--warn"></span>Drift (1&ndash;2&sigma;)</span>
-              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--err"></span>Outlier (&gt;2&sigma;)</span>
+              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--band"></span>Enrolled range</span>
+              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--mean"></span>Enrolled mean</span>
+              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--ok"></span>Close match</span>
+              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--warn"></span>Drift</span>
+              <span class="cl-legend__item"><span class="cl-swatch cl-swatch--err"></span>Outlier</span>
             </div>
 
-            <!-- Profile Summary Stats -->
             <div class="cl-profile-stats">
-              <div class="cl-pstat">
-                <div class="cl-pstat__l">Enrolled Total</div>
-                <div class="cl-pstat__v" id="stat-total-dur">&mdash;</div>
-              </div>
-              <div class="cl-pstat">
-                <div class="cl-pstat__l">Avg Dwell</div>
-                <div class="cl-pstat__v" id="stat-avg-dwell">&mdash;</div>
-              </div>
-              <div class="cl-pstat">
-                <div class="cl-pstat__l">Avg Flight</div>
-                <div class="cl-pstat__v" id="stat-avg-flight">&mdash;</div>
-              </div>
-              <div class="cl-pstat">
-                <div class="cl-pstat__l">Consistency</div>
-                <div class="cl-pstat__v" id="stat-consistency">&mdash;</div>
-              </div>
+              <div class="cl-pstat"><div class="cl-pstat__l">Enrolled total</div><div class="cl-pstat__v" id="stat-total-dur">&mdash;</div></div>
+              <div class="cl-pstat"><div class="cl-pstat__l">Average dwell</div><div class="cl-pstat__v" id="stat-avg-dwell">&mdash;</div></div>
+              <div class="cl-pstat"><div class="cl-pstat__l">Average flight</div><div class="cl-pstat__v" id="stat-avg-flight">&mdash;</div></div>
+              <div class="cl-pstat"><div class="cl-pstat__l">Consistency</div><div class="cl-pstat__v" id="stat-consistency">&mdash;</div></div>
             </div>
-          </div>
+          </details>
         </section>
 
         <!-- Verification Attempt History -->
-        <section class="sw-panel" aria-labelledby="history-panel-title">
+        <section class="sw-panel cl-history-panel" aria-labelledby="history-panel-title">
           <div class="sw-panel__header">
             <h2 class="sw-panel__title" id="history-panel-title">Verification Attempt History</h2>
             <button id="btn-clear-history" type="button" class="sw-btn sw-btn--sm" disabled>Clear History</button>
@@ -334,42 +223,60 @@
           </div>
         </section>
 
-        <!-- Per-Key Timing Audit Table -->
-        <section class="sw-panel" aria-labelledby="detail-panel-title">
-          <div class="sw-panel__header">
-            <h2 class="sw-panel__title" id="detail-panel-title">Per-Key Timing Breakdown</h2>
-            <span id="detail-summary" class="sw-badge">MAE: &mdash;</span>
-          </div>
-          <div class="sw-panel__body" style="padding: 0;">
-            <div class="cl-table-scroll">
-              <table class="cl-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Key</th>
-                    <th>Dwell &mu;&plusmn;&sigma;</th>
-                    <th>Dwell Cand</th>
-                    <th>Dwell Z</th>
-                    <th>Flight Pair</th>
-                    <th>Flight &mu;&plusmn;&sigma;</th>
-                    <th>Flight Cand</th>
-                    <th>Flight Z</th>
-                  </tr>
-                </thead>
-                <tbody id="detail-tbody">
-                  <tr>
-                    <td colspan="9" class="cl-empty">Enroll and verify a sample to inspect per-key timing vectors.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
+
+    <details class="cl-advanced">
+      <summary>Advanced details <span>Timing, safeguards and profile controls</span></summary>
+      <div class="cl-advanced__content">
+        <section class="cl-telemetry" aria-label="Security guard diagnostics">
+          <div class="cl-stat-chip" id="chip-paste"><span class="cl-stat-chip__label">Paste blocked</span><span class="cl-stat-chip__val" id="diag-paste">0</span></div>
+          <div class="cl-stat-chip" id="chip-drop"><span class="cl-stat-chip__label">Drop blocked</span><span class="cl-stat-chip__val" id="diag-drop">0</span></div>
+          <div class="cl-stat-chip" id="chip-repeat"><span class="cl-stat-chip__label">Repeats ignored</span><span class="cl-stat-chip__val" id="diag-repeat">0</span></div>
+          <div class="cl-stat-chip" id="chip-backspace"><span class="cl-stat-chip__label">Backspaces synced</span><span class="cl-stat-chip__val" id="diag-backspace">0</span></div>
+          <div class="cl-stat-chip" id="chip-desync"><span class="cl-stat-chip__label">Desync resets</span><span class="cl-stat-chip__val" id="diag-desync">0</span></div>
+        </section>
+
+        <div class="cl-advanced__grid">
+          <section class="sw-panel" aria-labelledby="controls-panel-title">
+            <div class="sw-panel__header"><h2 class="sw-panel__title" id="controls-panel-title">Match settings &amp; profile</h2><span class="sw-badge sw-badge--violet">LIVE RE-EVAL</span></div>
+            <div class="sw-panel__body">
+              <div class="cl-slider-head"><label for="threshold-slider">Match strictness</label><span id="threshold-display" class="cl-slider-val">72%</span></div>
+              <input id="threshold-slider" type="range" class="cl-range" min="40" max="98" step="1" value="72" />
+              <div class="cl-range-ticks"><span>40% Lenient</span><span>72% Balanced</span><span>98% Ultra-Strict</span></div>
+              <div class="cl-actions">
+                <button type="button" class="cl-preset-btn" data-threshold="60">Lenient (60%)</button>
+                <button type="button" class="cl-preset-btn" data-threshold="72">Balanced (72%)</button>
+                <button type="button" class="cl-preset-btn" data-threshold="85">Strict (85%)</button>
+              </div>
+              <div class="cl-profile-actions">
+                <button id="btn-export-profile" type="button" class="sw-btn sw-btn--sm" disabled>Export Profile JSON</button>
+                <button id="btn-import-profile" type="button" class="sw-btn sw-btn--sm">Import Profile JSON</button>
+                <button id="btn-reset-profile" type="button" class="sw-btn sw-btn--danger sw-btn--sm">Reset Profile</button>
+                <input id="import-file-input" type="file" accept="application/json,.json" hidden />
+              </div>
+            </div>
+          </section>
+
+          <section class="sw-panel" aria-labelledby="detail-panel-title">
+            <div class="sw-panel__header"><h2 class="sw-panel__title" id="detail-panel-title">Per-key timing breakdown</h2><span id="detail-summary" class="sw-badge">MAE: &mdash;</span></div>
+            <div class="sw-panel__body" style="padding: 0;">
+              <div class="cl-table-scroll">
+                <table class="cl-table">
+                  <thead><tr><th>#</th><th>Key</th><th>Dwell &mu;&plusmn;&sigma;</th><th>Dwell Cand</th><th>Dwell Z</th><th>Flight Pair</th><th>Flight &mu;&plusmn;&sigma;</th><th>Flight Cand</th><th>Flight Z</th></tr></thead>
+                  <tbody id="detail-tbody"><tr><td colspan="9" class="cl-empty">Enroll and verify a sample to inspect per-key timing vectors.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </details>
+
   </main>
 
   <script src="../shared/nav.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script src="../shared/arctic-atmosphere.js?v=4"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </body>
 </html>

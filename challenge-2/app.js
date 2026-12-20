@@ -1,5 +1,5 @@
 /**
- * PixelReplay — Interactive UI, High-DPI Canvas Renderer, Pointer Events,
+ * PixelReplay — Interactive DOM-grid editor, Pointer Events,
  * Persistence, Export/Import & Replay Playback Controller
  */
 
@@ -21,82 +21,48 @@ const STORAGE_KEY = 'sw2026_pixelreplay_v1';
 const BASE_FRAME_MS_STROKE = 520;
 const BASE_FRAME_MS_PIXEL = 90;
 const CLEAR_FRAME_PAUSE_MS = 320;
-const PNG_EXPORT_SIZE = 512;
 
-// Curated demo sprite (retro cyan/violet rocket) committed as distinct undoable strokes.
+// Seasonal tree demo, stored as ordinary undoable strokes on the 16×16 DOM grid.
 const DEMO_STROKES = [
   {
-    label: 'Rocket hull',
-    color: '#e2e8f0',
-    cells: [
-      [7, 2], [8, 2],
-      [6, 3], [7, 3], [8, 3], [9, 3],
-      [6, 4], [7, 4], [8, 4], [9, 4],
-      [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5],
-      [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6],
-      [5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7],
-      [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8],
-      [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9],
-      [6, 10], [7, 10], [8, 10], [9, 10],
-    ],
+    label: 'Evergreen silhouette',
+    color: '#285c48',
+    cells: [[7,2],[6,3],[7,3],[8,3],[5,4],[6,4],[7,4],[8,4],[9,4],[5,5],[6,5],[7,5],[8,5],[9,5],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[3,8],[4,8],[5,8],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[10,9],[11,9],[2,10],[3,10],[4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10],[2,11],[3,11],[4,11],[5,11],[6,11],[7,11],[8,11],[9,11],[10,11],[11,11],[12,11]],
   },
   {
-    label: 'Nose cone',
-    color: '#f87171',
-    cells: [
-      [7, 1], [8, 1],
-      [7, 2], [8, 2],
-      [6, 3], [9, 3],
-    ],
+    label: 'Tree top and trunk',
+    color: '#8e6548',
+    cells: [[7,12],[8,12],[7,13],[8,13]],
   },
   {
-    label: 'Side fins',
-    color: '#a78bfa',
-    cells: [
-      [4, 8], [4, 9], [3, 9], [3, 10], [4, 10], [5, 10],
-      [11, 8], [11, 9], [12, 9], [12, 10], [11, 10], [10, 10],
-    ],
+    label: 'Golden star',
+    color: '#e6b95d',
+    cells: [[7,1],[8,1],[6,2],[7,2],[8,2],[9,2]],
   },
   {
-    label: 'Viewport glass',
-    color: '#22d3ee',
-    cells: [
-      [7, 5], [8, 5],
-      [7, 6], [8, 6],
-    ],
+    label: 'Warm lights',
+    color: '#f0c86c',
+    cells: [[7,4],[5,6],[9,6],[6,8],[10,8],[4,10],[8,10],[11,11]],
   },
   {
-    label: 'Panel trim',
-    color: '#334155',
-    cells: [
-      [6, 10], [7, 10], [8, 10], [9, 10],
-      [6, 11], [9, 11],
-      [7, 11], [8, 11],
-    ],
+    label: 'Berry ornaments',
+    color: '#a85154',
+    cells: [[8,5],[4,7],[7,7],[9,9],[5,10],[10,10]],
   },
   {
-    label: 'Thruster flame',
-    color: '#fb923c',
-    cells: [
-      [6, 12], [7, 12], [8, 12], [9, 12],
-      [7, 13], [8, 13],
-    ],
+    label: 'Snowy ground',
+    color: '#dce9df',
+    cells: [[4,14],[5,14],[6,14],[7,14],[8,14],[9,14],[10,14],[11,14]],
   },
   {
-    label: 'Exhaust core',
-    color: '#fbbf24',
-    cells: [
-      [7, 12], [8, 12],
-      [7, 13], [8, 13],
-      [7, 14],
-    ],
+    label: 'Little gifts',
+    color: '#a85154',
+    cells: [[2,13],[3,13],[4,13],[2,14],[3,14],[4,14],[11,13],[12,13],[13,13],[11,14],[12,14],[13,14]],
   },
   {
-    label: 'Stars',
-    color: '#34d399',
-    cells: [
-      [2, 2], [13, 3], [1, 6], [14, 7], [2, 13], [13, 12],
-    ],
+    label: 'Gift ribbons and snowflakes',
+    color: '#f2ead8',
+    cells: [[3,13],[12,13],[1,3],[2,2],[3,3],[2,4],[13,5],[14,4],[15,5],[14,6],[1,9],[2,8],[3,9],[2,10],[14,10],[13,11],[14,12],[15,11]],
   },
 ];
 
@@ -124,7 +90,7 @@ const el = {
   importFileInput: document.getElementById('importFileInput'),
 
   canvasFrame: document.getElementById('canvasFrame'),
-  canvas: document.getElementById('pixelCanvas'),
+  pixelGrid: document.getElementById('pixelGrid'),
   replayBanner: document.getElementById('replayBanner'),
   replayBannerText: document.getElementById('replayBannerText'),
   hoverCoordBadge: document.getElementById('hoverCoordBadge'),
@@ -157,8 +123,6 @@ const el = {
   toast: document.getElementById('toast'),
 };
 
-const ctx = el.canvas.getContext('2d');
-
 // ---------- Application State ----------
 const engine = new PixelReplayEngine();
 const state = {
@@ -167,6 +131,7 @@ const state = {
   palette: [...DEFAULT_PALETTE],
   showGrid: true,
   hoverCell: null, // { x, y } | null
+  keyboardIndex: 0,
   activePointerId: null,
   lastCell: null, // { x, y } | null
   storageAvailable: true,
@@ -182,8 +147,7 @@ const state = {
 
 let toastTimer = null;
 let needsRender = true;
-let canvasCssSize = 512;
-let canvasDpr = 1;
+const pixelCells = [];
 
 // ---------- Toast Helper ----------
 function showToast(message, tone = 'info', durationMs = 2600) {
@@ -250,132 +214,50 @@ function loadFromStorage() {
   }
 }
 
-// ---------- Canvas Sizing & High-DPI Rendering ----------
-function syncCanvasResolution() {
-  const rect = el.canvasFrame.getBoundingClientRect();
-  const cssSize = Math.max(128, Math.floor(rect.width));
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  if (cssSize === canvasCssSize && dpr === canvasDpr && el.canvas.width === Math.round(cssSize * dpr)) {
-    return;
+function buildPixelGrid() {
+  const cells = document.createDocumentFragment();
+  for (let index = 0; index < CELL_COUNT; index += 1) {
+    const cell = document.createElement('div');
+    const x = index % GRID_SIZE;
+    const y = Math.floor(index / GRID_SIZE);
+    cell.className = 'pr-pixel';
+    cell.setAttribute('role', 'gridcell');
+    cell.setAttribute('aria-rowindex', String(y + 1));
+    cell.setAttribute('aria-colindex', String(x + 1));
+    cell.dataset.index = String(index);
+    pixelCells.push(cell);
+    cells.appendChild(cell);
   }
-  canvasCssSize = cssSize;
-  canvasDpr = dpr;
-  el.canvas.width = Math.round(cssSize * dpr);
-  el.canvas.height = Math.round(cssSize * dpr);
-  needsRender = true;
+  el.pixelGrid.replaceChildren(cells);
 }
 
-function drawCheckerboard(cellPx, totalPx) {
-  ctx.fillStyle = '#0f141f';
-  ctx.fillRect(0, 0, totalPx, totalPx);
-
-  ctx.fillStyle = '#151c2b';
-  const sub = cellPx / 2;
-  for (let y = 0; y < GRID_SIZE * 2; y += 1) {
-    for (let x = 0; x < GRID_SIZE * 2; x += 1) {
-      if ((x + y) % 2 === 1) {
-        ctx.fillRect(x * sub, y * sub, sub, sub);
-      }
-    }
-  }
-}
-
-function renderCanvas() {
-  syncCanvasResolution();
-  const totalPx = el.canvas.width;
-  const cellPx = totalPx / GRID_SIZE;
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-
-  // 1. Transparency checkerboard
-  drawCheckerboard(cellPx, totalPx);
-
-  // 2. Pixels (live grid or replay frame)
+function renderGrid() {
   const displayGrid = engine.getDisplayGrid();
+  el.pixelGrid.style.setProperty('--ink-density', String(countPaintedCells(displayGrid) / CELL_COUNT));
+  const replay = engine.isReplaying ? engine.getReplayState() : null;
+  const changed = new Set(replay?.frame?.changedIndices || []);
+  const hoverIndex = state.hoverCell && inBounds(state.hoverCell.x, state.hoverCell.y)
+    ? toIndex(state.hoverCell.x, state.hoverCell.y)
+    : -1;
+
+  el.pixelGrid.classList.toggle('show-grid', state.showGrid);
   for (let i = 0; i < CELL_COUNT; i += 1) {
+    const cell = pixelCells[i];
     const color = displayGrid[i];
-    if (color === EMPTY_COLOR) continue;
     const x = i % GRID_SIZE;
     const y = Math.floor(i / GRID_SIZE);
-    ctx.fillStyle = color;
-    ctx.fillRect(
-      Math.floor(x * cellPx),
-      Math.floor(y * cellPx),
-      Math.ceil(cellPx),
-      Math.ceil(cellPx)
-    );
+    cell.style.backgroundColor = color === EMPTY_COLOR
+      ? state.showGrid
+        ? (x + y) % 2 ? '#c5cdbf' : '#e3e7dd'
+        : '#e3e7dd'
+      : color;
+    cell.classList.toggle('is-painted', color !== EMPTY_COLOR);
+    cell.classList.toggle('is-replay-change', changed.has(i));
+    cell.classList.toggle('is-hover', i === hoverIndex && !engine.isReplaying);
+    cell.classList.toggle('is-keyboard', i === state.keyboardIndex && el.pixelGrid === document.activeElement);
+    cell.style.setProperty('--preview-color', state.tool === 'erase' ? '#9a6f66' : state.activeColor);
+    cell.setAttribute('aria-label', `Pixel ${x + 1}, ${y + 1}: ${color || 'empty'}`);
   }
-
-  // 3. Subtle gridlines toggle
-  if (state.showGrid) {
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-    ctx.lineWidth = Math.max(1, canvasDpr * 0.75);
-    ctx.beginPath();
-    for (let g = 1; g < GRID_SIZE; g += 1) {
-      const pos = Math.round(g * cellPx) + 0.5;
-      ctx.moveTo(pos, 0);
-      ctx.lineTo(pos, totalPx);
-      ctx.moveTo(0, pos);
-      ctx.lineTo(totalPx, pos);
-    }
-    ctx.stroke();
-
-    // Subtle 4x4 major engineering guide lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.beginPath();
-    for (let g = 4; g < GRID_SIZE; g += 4) {
-      const pos = Math.round(g * cellPx) + 0.5;
-      ctx.moveTo(pos, 0);
-      ctx.lineTo(pos, totalPx);
-      ctx.moveTo(0, pos);
-      ctx.lineTo(totalPx, pos);
-    }
-    ctx.stroke();
-  }
-
-  // 4. Replay changed-pixel highlights
-  if (engine.isReplaying) {
-    const replay = engine.getReplayState();
-    const changed = replay?.frame?.changedIndices || [];
-    if (changed.length > 0) {
-      ctx.strokeStyle = '#a78bfa';
-      ctx.lineWidth = Math.max(2, canvasDpr * 1.6);
-      for (const idx of changed) {
-        const coords = toCoords(idx);
-        const rx = coords.x * cellPx;
-        const ry = coords.y * cellPx;
-        ctx.strokeRect(rx + 1, ry + 1, cellPx - 2, cellPx - 2);
-      }
-    }
-  } else if (state.hoverCell && inBounds(state.hoverCell.x, state.hoverCell.y)) {
-    // 5. Hover preview ghost & crisp reticle
-    const { x, y } = state.hoverCell;
-    const rx = x * cellPx;
-    const ry = y * cellPx;
-
-    if (state.tool === 'draw') {
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = state.activeColor;
-      ctx.fillRect(rx, ry, cellPx, cellPx);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1.5, canvasDpr * 1.25);
-      ctx.strokeRect(rx + 1, ry + 1, cellPx - 2, cellPx - 2);
-    } else if (state.tool === 'erase') {
-      ctx.fillStyle = 'rgba(248, 113, 113, 0.25)';
-      ctx.fillRect(rx, ry, cellPx, cellPx);
-      ctx.strokeStyle = '#f87171';
-      ctx.lineWidth = Math.max(1.5, canvasDpr * 1.25);
-      ctx.strokeRect(rx + 1, ry + 1, cellPx - 2, cellPx - 2);
-    } else if (state.tool === 'pick') {
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = Math.max(2, canvasDpr * 1.5);
-      ctx.strokeRect(rx + 1, ry + 1, cellPx - 2, cellPx - 2);
-    }
-  }
-
-  ctx.restore();
   needsRender = false;
 }
 
@@ -764,16 +646,17 @@ function handleLoadDemo() {
   el.lastActionMeta.textContent = `Loaded demo sprite (${added} strokes)`;
   saveToStorage();
   refreshAllUI();
-  showToast(`Loaded demo rocket (${added} strokes). Try Play Replay!`, 'violet', 2800);
+  showToast(`Loaded Christmas tree (${added} editable strokes). Try Play Replay!`, 'violet', 2800);
 }
 
 // ---------- Pointer Events Mapping & Drag Painting ----------
 function clientToCell(clientX, clientY) {
-  const rect = el.canvas.getBoundingClientRect();
-  const cellCss = rect.width / GRID_SIZE;
+  const rect = el.pixelGrid.getBoundingClientRect();
+  const cellWidth = rect.width / GRID_SIZE;
+  const cellHeight = rect.height / GRID_SIZE;
   return {
-    x: Math.floor((clientX - rect.left) / cellCss),
-    y: Math.floor((clientY - rect.top) / cellCss),
+    x: Math.floor((clientX - rect.left) / cellWidth),
+    y: Math.floor((clientY - rect.top) / cellHeight),
   };
 }
 
@@ -803,7 +686,7 @@ function onPointerDown(e) {
 
   e.preventDefault();
   try {
-    el.canvas.setPointerCapture(e.pointerId);
+    el.pixelGrid.setPointerCapture(e.pointerId);
   } catch {
     // Defensive for synthetic pointer events without active capture state
   }
@@ -849,8 +732,8 @@ function finishPointerStroke(e, cancel = false) {
   if (state.activePointerId !== e.pointerId) return;
 
   try {
-    if (el.canvas.hasPointerCapture(e.pointerId)) {
-      el.canvas.releasePointerCapture(e.pointerId);
+    if (el.pixelGrid.hasPointerCapture(e.pointerId)) {
+      el.pixelGrid.releasePointerCapture(e.pointerId);
     }
   } catch {
     // Ignore release error on lost capture
@@ -1025,38 +908,26 @@ function setReplaySpeed(speed) {
 }
 
 // ---------- Export / Import ----------
-function exportPng() {
-  const offscreen = document.createElement('canvas');
-  offscreen.width = PNG_EXPORT_SIZE;
-  offscreen.height = PNG_EXPORT_SIZE;
-  const octx = offscreen.getContext('2d');
-  octx.imageSmoothingEnabled = false;
-
+function exportSvg() {
   const grid = engine.isReplaying ? engine.replay.snapshot.grid : engine.getGrid();
-  const cellPx = PNG_EXPORT_SIZE / GRID_SIZE;
+  const pixels = [];
   for (let i = 0; i < CELL_COUNT; i += 1) {
     const color = grid[i];
     if (color === EMPTY_COLOR) continue;
     const coords = toCoords(i);
-    octx.fillStyle = color;
-    octx.fillRect(coords.x * cellPx, coords.y * cellPx, cellPx, cellPx);
+    pixels.push(`<rect x="${coords.x}" y="${coords.y}" width="1" height="1" fill="${color}"/>`);
   }
-
-  offscreen.toBlob((blob) => {
-    if (!blob) {
-      showToast('Failed to encode PNG.', 'err');
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pixelreplay-16x16-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Exported crisp 512×512 PNG (transparent background).', 'ok', 2200);
-  }, 'image/png');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${pixels.join('')}</svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pixelreplay-16x16-${Date.now()}.svg`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Exported crisp 16×16 SVG artwork.', 'ok', 2200);
 }
 
 function exportJson() {
@@ -1109,6 +980,23 @@ function handleImportFile(file) {
 }
 
 // ---------- Keyboard Shortcuts ----------
+function paintKeyboardCell() {
+  if (engine.isReplaying) return guardReplayEdit();
+  const { x, y } = toCoords(state.keyboardIndex);
+  if (state.tool === 'pick') {
+    pickColorAt(x, y);
+    return;
+  }
+  engine.beginStroke({ type: state.tool === 'erase' ? 'erase' : 'stroke', color: state.activeColor });
+  engine.paintCell(x, y);
+  const result = engine.commitStroke();
+  if (result.committed) {
+    el.lastActionMeta.textContent = `${result.entry.label} · 1 transaction`;
+    saveToStorage();
+  }
+  refreshAllUI();
+}
+
 function onKeyDown(e) {
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -1117,6 +1005,27 @@ function onKeyDown(e) {
 
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
+
+  if (e.target === el.pixelGrid) {
+    const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -GRID_SIZE, ArrowDown: GRID_SIZE };
+    if (Object.hasOwn(offsets, e.key)) {
+      e.preventDefault();
+      const next = state.keyboardIndex + offsets[e.key];
+      if (next >= 0 && next < CELL_COUNT) {
+        state.keyboardIndex = next;
+        const { x, y } = toCoords(next);
+        state.hoverCell = { x, y };
+        updateHoverBadges();
+        needsRender = true;
+      }
+      return;
+    }
+    if (e.key === 'Enter' || (e.key === ' ' && !engine.isReplaying)) {
+      e.preventDefault();
+      paintKeyboardCell();
+      return;
+    }
+  }
 
   if (mod && key === 'z') {
     e.preventDefault();
@@ -1187,7 +1096,7 @@ function bindEvents() {
 
   el.clearCanvasBtn.addEventListener('click', handleClear);
   el.loadDemoBtn.addEventListener('click', handleLoadDemo);
-  el.exportPngBtn.addEventListener('click', exportPng);
+  el.exportPngBtn.addEventListener('click', exportSvg);
   el.exportJsonBtn.addEventListener('click', exportJson);
 
   el.importJsonBtn.addEventListener('click', () => {
@@ -1204,13 +1113,15 @@ function bindEvents() {
   el.redoBtn.addEventListener('click', handleRedo);
 
   // Canvas Pointer Events
-  el.canvas.addEventListener('pointerdown', onPointerDown);
-  el.canvas.addEventListener('pointermove', onPointerMove);
-  el.canvas.addEventListener('pointerup', (e) => finishPointerStroke(e, false));
-  el.canvas.addEventListener('pointercancel', (e) => finishPointerStroke(e, true));
-  el.canvas.addEventListener('lostpointercapture', (e) => finishPointerStroke(e, false));
-  el.canvas.addEventListener('pointerleave', onPointerLeave);
-  el.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.pixelGrid.addEventListener('pointerdown', onPointerDown);
+  el.pixelGrid.addEventListener('pointermove', onPointerMove);
+  el.pixelGrid.addEventListener('pointerup', (e) => finishPointerStroke(e, false));
+  el.pixelGrid.addEventListener('pointercancel', (e) => finishPointerStroke(e, true));
+  el.pixelGrid.addEventListener('lostpointercapture', (e) => finishPointerStroke(e, false));
+  el.pixelGrid.addEventListener('pointerleave', onPointerLeave);
+  el.pixelGrid.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.pixelGrid.addEventListener('focus', () => { needsRender = true; });
+  el.pixelGrid.addEventListener('blur', () => { needsRender = true; });
 
   // Replay controls
   el.replayPlayBtn.addEventListener('click', startReplayPlayback);
@@ -1262,7 +1173,7 @@ function bindEvents() {
 function startRenderLoop() {
   const frame = () => {
     if (needsRender) {
-      renderCanvas();
+      renderGrid();
     }
     requestAnimationFrame(frame);
   };
@@ -1272,10 +1183,11 @@ function startRenderLoop() {
 // ---------- Bootstrap ----------
 function init() {
   loadFromStorage();
+  buildPixelGrid();
   renderPalette();
   bindEvents();
   refreshAllUI();
-  renderCanvas();
+  renderGrid();
   startRenderLoop();
 }
 

@@ -74,3 +74,10 @@ Observed output (Node v24.18.0):
 ## Known Limitations
 - True OS-level window geometry (`window.screenX`/`screenY`) cannot be measured in Node; `tests.dom.mjs` verifies the live `app.js` protocol with simulated window coordinates, so physical side-by-side window crossing should be verified using the manual two-window procedure above.
 - `BroadcastChannel` requires both windows to share the exact same HTTP/HTTPS origin (`http://localhost:8000` is distinct from `http://127.0.0.1:8000`).
+
+## Official README Questions
+
+1. **What is sent on a crossing, and how is Y aligned?** `initiateHandoff()` creates a `BALL_OFFER` with `transferId`, `epoch`, `targetId`, `exitEdge`, a ball snapshot (position, velocity, radius, color and ID), `senderGeometry`, and a timestamp; `makeMessage()` adds protocol and sender identity. `translateBallToReceiver()` maps the sender's canvas Y through screen coordinates and the receiver's `canvasOffsetY`, then clamps to the receiver's playable height while retaining velocity.
+2. **How is a duplicate prevented at the edge?** The owner changes from `LOCAL` to `OFFERING`, saves `pendingTransfer`, and stops simulating that ball while waiting for the ACK. The receiver records `transferId` in `seenTransfers` and rejects duplicate offers; an accepted ACK makes the sender `REMOTE` and clears its ball. A timeout rolls ownership back and emits `BALL_CANCEL`.
+
+The official brief requests a genuine screenshot or short recording. No image or recording was present in the supplied repository; add evidence captured from the final deployed page before submission.

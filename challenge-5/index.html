@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GateCraft — Digital Logic Simulator | Script Wars 2026</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="../shared/motion.css" />
+  <link rel="stylesheet" href="../shared/challenge-theme.css?v=9" />
+  <link rel="stylesheet" href="../shared/arctic-atmosphere.css?v=1" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="sw-nav" data-challenge="5"></div>
@@ -57,7 +59,7 @@
       <div class="gc-toolbar__group gc-actions" role="group" aria-label="Circuit Actions">
         <label class="sw-sr-only" for="preset-select">Load Circuit Preset</label>
         <select class="sw-select gc-preset-select" id="preset-select" title="Load a preset circuit">
-          <option value="" disabled>Presets&hellip;</option>
+          <option value="" disabled>Try a circuit&hellip;</option>
         </select>
         <button type="button" class="sw-btn sw-btn--violet" id="btn-json" title="Import or Export JSON (J)">
           JSON
@@ -67,6 +69,32 @@
         </button>
       </div>
     </header>
+
+    <section class="gc-guide" id="gc-guide" aria-label="Quick start guide">
+      <div class="gc-guide__intro">
+        <span class="gc-guide__eyebrow">A quick start</span>
+        <p id="gc-guide-feedback" role="status" aria-live="polite">
+          Add a part, connect its pins, then run the circuit.
+        </p>
+        <button type="button" class="gc-guide__toggle" id="gc-guide-toggle" aria-expanded="true" aria-controls="gc-guide-steps">
+          Hide guide
+        </button>
+      </div>
+      <ol class="gc-guide__steps" id="gc-guide-steps">
+        <li id="gc-guide-add" class="is-current" aria-current="step">
+          <span class="gc-guide__number">01</span>
+          <span><strong>Add a part</strong><small>Click a component or drag it onto the board.</small></span>
+        </li>
+        <li id="gc-guide-connect" aria-current="false">
+          <span class="gc-guide__number">02</span>
+          <span><strong>Connect pins</strong><small>Join an output to a compatible input.</small></span>
+        </li>
+        <li id="gc-guide-run" aria-current="false">
+          <span class="gc-guide__number">03</span>
+          <span><strong>Try a signal</strong><small>Flip a switch, then step or play.</small></span>
+        </li>
+      </ol>
+    </section>
 
     <!-- Main 3-Pane Studio Workspace -->
     <div class="gc-workspace">
@@ -142,8 +170,7 @@
           <div class="gc-empty" id="empty-state" hidden>
             <div class="gc-empty__title">Blank Canvas</div>
             <p class="gc-empty__sub">
-              Add components from the left palette or load a preset like
-              <strong>SR-Latch</strong> or <strong>Full Adder</strong>.
+              Start with a simple gate, a Half Adder, or an SR-Latch.
             </p>
             <button type="button" class="sw-btn sw-btn--primary" id="btn-empty-preset">
               Load Half Adder
@@ -199,6 +226,7 @@
         <span class="gc-status-hint" id="stat-hint">Click output pin &rarr; input pin to wire</span>
       </div>
     </footer>
+
   </div>
 
   <!-- JSON Import / Export Modal -->
@@ -206,18 +234,18 @@
     <div class="gc-modal">
       <div class="gc-modal__head">
         <div>
-          <h2 class="gc-modal__title" id="json-modal-title">Circuit JSON Import / Export</h2>
-          <p class="gc-modal__sub">Strict schema validation prevents malformed, dangling, or duplicate-driver imports.</p>
+          <h2 class="gc-modal__title" id="json-modal-title">Share a circuit</h2>
+          <p class="gc-modal__sub">Copy a circuit to share it, or bring one in and keep experimenting.</p>
         </div>
         <button type="button" class="sw-btn sw-btn--sm" id="btn-json-close" aria-label="Close JSON dialog">&times;</button>
       </div>
 
       <div class="gc-modal__tabs" role="tablist">
-        <button type="button" class="gc-tab is-active" id="tab-export" role="tab" aria-selected="true">Export</button>
-        <button type="button" class="gc-tab" id="tab-import" role="tab" aria-selected="false">Import</button>
+        <button type="button" class="gc-tab is-active" id="tab-export" role="tab" aria-selected="true" aria-controls="json-textarea">Export</button>
+        <button type="button" class="gc-tab" id="tab-import" role="tab" aria-selected="false" aria-controls="json-textarea">Import</button>
       </div>
 
-      <div class="gc-modal__body">
+      <div class="gc-modal__body" id="json-panel">
         <textarea
           id="json-textarea"
           class="gc-json-editor"
@@ -225,8 +253,24 @@
           aria-label="Circuit JSON payload"
         ></textarea>
 
+        <div class="gc-json-aside">
+          <button type="button" class="gc-json-drop" id="json-dropzone" hidden aria-describedby="json-drop-hint">
+            <span class="gc-json-drop__icon" aria-hidden="true">&darr;</span>
+            <span class="gc-json-drop__title">Drop a circuit file</span>
+            <span class="gc-json-drop__hint" id="json-drop-hint">or browse for a .json file</span>
+          </button>
+          <input type="file" id="input-json-file" accept=".json,application/json" hidden />
+
+          <section class="gc-json-preview" id="json-preview" aria-live="polite" aria-atomic="true" hidden>
+            <span class="gc-json-preview__eyebrow">Circuit preview</span>
+            <strong class="gc-json-preview__status" id="json-preview-status">Waiting for a circuit</strong>
+            <p class="gc-json-preview__summary" id="json-preview-summary">Paste JSON or choose a file to see its parts.</p>
+            <div class="gc-json-preview__types" id="json-preview-types"></div>
+          </section>
+        </div>
+
         <div class="gc-json-errors" id="json-errors" role="alert" hidden>
-          <div class="gc-json-errors__title">Validation Failed</div>
+          <div class="gc-json-errors__title">This circuit needs a fix</div>
           <ul id="json-errors-list"></ul>
         </div>
       </div>
@@ -235,10 +279,6 @@
         <div class="gc-modal__foot-left">
           <button type="button" class="sw-btn" id="btn-json-copy">Copy</button>
           <button type="button" class="sw-btn" id="btn-json-download">Download .json</button>
-          <label class="sw-btn gc-file-btn" id="lbl-json-upload" hidden>
-            Load File
-            <input type="file" id="input-json-file" accept=".json,application/json" hidden />
-          </label>
         </div>
         <div class="gc-modal__foot-right">
           <button type="button" class="sw-btn" id="btn-json-cancel">Close</button>
@@ -254,6 +294,7 @@
   <div class="gc-toasts" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
   <script src="../shared/nav.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script src="../shared/arctic-atmosphere.js?v=4"></script>
+  <script type="module" src="./app.js?v=4"></script>
 </body>
 </html>

@@ -10,22 +10,22 @@ export const SCHEMA_VERSION = 1;
 export const SPEED_OPTIONS = Object.freeze([0.5, 1, 2, 4]);
 
 export const DEFAULT_PALETTE = Object.freeze([
-  '#0f172a', // Slate Void
-  '#334155', // Steel
-  '#94a3b8', // Titanium
-  '#f8fafc', // Pure White
-  '#22d3ee', // Engineering Cyan
-  '#0284c7', // Telemetry Blue
-  '#6366f1', // Indigo Core
-  '#a78bfa', // Signal Violet
-  '#f472b6', // Magenta Probe
-  '#f87171', // Alert Red
-  '#fb923c', // Amber Flare
-  '#fbbf24', // Caution Gold
-  '#34d399', // Nominal Green
-  '#10b981', // Emerald Rail
-  '#84cc16', // Lime Pulse
-  '#7c2d12', // Copper Ground
+  '#b7e889',
+  '#285c48',
+  '#478660',
+  '#173b31',
+  '#dce9df',
+  '#f2ead8',
+  '#a85154',
+  '#c86458',
+  '#e6b95d',
+  '#f0c86c',
+  '#8e6548',
+  '#668a70',
+  '#526756',
+  '#a9d0c0',
+  '#d7a07a',
+  '#563e40',
 ]);
 
 const HEX_3_RE = /^#([0-9a-f]{3})$/i;

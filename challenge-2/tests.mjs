@@ -28,6 +28,9 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const pixelHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const pixelApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+const pixelCss = fs.readFileSync(path.join(__dirname, '../shared/challenge-theme.css'), 'utf8');
 
 function isEightConnected(points) {
   for (let i = 1; i < points.length; i += 1) {
@@ -37,6 +40,18 @@ function isEightConnected(points) {
   }
   return true;
 }
+
+describe('PixelReplay DOM Grid Contract', () => {
+  it('uses a 16×16 CSS grid with delegated pointer input and no canvas element', () => {
+    assert.match(pixelHtml, /<div\s+id="pixelGrid"[\s\S]*?role="grid"/);
+    assert.doesNotMatch(pixelHtml, /<canvas\b/i);
+    assert.match(pixelCss, /grid-template-columns:\s*repeat\(16,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(pixelApp, /for \(let index = 0; index < CELL_COUNT; index \+= 1\)/);
+    assert.match(pixelApp, /cell\.dataset\.index = String\(index\)/);
+    assert.match(pixelApp, /el\.pixelGrid\.addEventListener\('pointerdown'/);
+    assert.doesNotMatch(pixelApp, /getContext\(['"]2d['"]\)|createElement\(['"]canvas['"]\)/);
+  });
+});
 
 describe('16×16 Grid Constants & Bounds Checking', () => {
   it('defines exact 16×16 = 256 grid constants', () => {

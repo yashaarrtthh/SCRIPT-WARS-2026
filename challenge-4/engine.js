@@ -5,9 +5,12 @@
 
 export const MAX_DOM_ROWS = 60;
 export const INITIAL_LOG_COUNT = 50_000;
-export const DEFAULT_ROW_HEIGHT = 28;
+export const DEFAULT_ROW_HEIGHT = 32;
 export const DEFAULT_OVERSCAN = 6;
 export const STREAM_RATE_PER_SEC = 25;
+export const MAX_RETAINED_LOGS = 100_000;
+
+const RETAINED_LOG_TARGET = 90_000;
 
 export const LEVELS = Object.freeze(['DEBUG', 'INFO', 'WARN', 'ERROR']);
 
@@ -542,6 +545,7 @@ export function stepMatchIndex(currentIndex, matchCount, direction = 1) {
 export class LogStore {
   constructor(initialLogs = []) {
     this.logs = [];
+    this.totalAppended = 0;
     this.levelMask = [true, true, true, true];
     this.levelCounts = [0, 0, 0, 0];
     this.filteredIndices = [];
@@ -558,7 +562,7 @@ export class LogStore {
   }
 
   get totalCount() {
-    return this.logs.length;
+    return this.totalAppended;
   }
 
   get filteredCount() {
@@ -666,10 +670,23 @@ export class LogStore {
       }
     }
 
+    this.totalAppended += records.length;
+    let pruned = 0;
+    if (this.logs.length > MAX_RETAINED_LOGS) {
+      pruned = this.logs.length - RETAINED_LOG_TARGET;
+      const removed = this.logs.splice(0, pruned);
+      for (const rec of removed) {
+        const levelIndex = LEVEL_INDEX[rec.level];
+        if (levelIndex !== undefined) counts[levelIndex]--;
+      }
+      this.rebuildFilteredIndex();
+    }
+
     return {
       appended: records.length,
       filteredAppended,
       matchesAppended,
+      pruned,
     };
   }
 

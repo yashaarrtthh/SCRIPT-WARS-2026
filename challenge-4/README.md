@@ -65,3 +65,10 @@ Observed output (Node v24.18.0):
 ## Known Limitations
 - The required shape/API of an official `generator.js` is unknown because the competition brief and starter bundle are not in this checkout.
 - On very small viewports (`420px` height, `28px` rows), `15` visible + `12` overscan = `27` `.log-row` nodes are mounted; at `5000px` height the pool caps strictly at `60`.
+
+## Official README Questions
+
+1. **How is the row limit maintained at tall viewports/zoom?** `computeVisibleWindow()` calculates the window from `scrollTop`, viewport height and fixed `ROW_HEIGHT`, then clamps its `rowCount` to `MAX_DOM_ROWS` (60). `LogStreamApp` reuses a preallocated pool of 60 row elements. Zoom changes CSS viewport measurements, but the explicit cap still holds. The Node integration test exercises a 5000px viewport; the live browser QA verifies boot/search counts, not every zoom level.
+2. **How do streaming and filtered match navigation behave?** Scroll handling consumes `programmaticScroll` before interpreting a scroll event as user intent, so app-driven jumps do not pause tail-following. Match navigation operates on `matchFilteredPositions` in the current filtered view and uses `computeScrollTopForIndex()` through `jumpToFilteredIndex()` to position the row. The 25/s stream is batched into a render frame.
+
+The brief refers to a provided `generator.js`, but that starter file/API is absent from this checkout; current generation is in `engine.js`. Compatibility with the organizer's starter generator cannot be established without that file. The official brief requests a genuine screenshot or short recording; none was present in the supplied repository, so capture and add evidence from the deployed page.

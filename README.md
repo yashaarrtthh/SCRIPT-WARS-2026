@@ -22,7 +22,7 @@ SCRIPT-WARS-2026/
 
 Each challenge follows a strict separation of concerns:
 - `engine.js` — Pure ES6 module containing algorithms, state machines, and validation with **zero DOM references** (tested directly in Node.js).
-- `app.js` — Browser UI, Canvas/DOM rendering, event handling, and `localStorage` persistence.
+- `app.js` — Browser UI and interaction; PixelReplay uses a DOM CSS Grid, while the other challenges use DOM, SVG, or Canvas where their briefs allow it.
 - `index.html` & `styles.css` — Semantic markup and responsive layout built on `shared/styles.css`.
 - `tests.mjs` — Automated `node:test` + `node:assert/strict` verification suite.
 
@@ -68,7 +68,7 @@ Keystroke-dynamics biometric authentication using high-resolution `performance.n
 - **Verification & Visualization:** Live-adjustable tolerance threshold slider, `localStorage` persistence, attempt history, and DPR-aware Canvas visualization comparing enrolled `±σ` bands against candidate keystrokes.
 
 ### 5. PixelReplay (`challenge-2/` — 100 pts)
-16×16 interactive pixel editor with transactional history and non-destructive replay.
+16×16 DOM CSS Grid pixel editor with exactly 256 interactive cells, transactional history, and non-destructive replay.
 - **Gapless Drag Painting:** Pointer Events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) with `setPointerCapture` and integer Bresenham line interpolation (`interpolateCells`) ensure zero gaps during fast drags.
 - **Transactional Undo/Redo & Branching:** One complete drag stroke commits as strictly **one** history entry of compact pixel deltas (`[{ index, prev, next }]`); no-op strokes are suppressed. Editing after an undo cleanly truncates the redo branch.
 - **Animated Replay:** Reconstructs the artwork from blank canvas up to the current history cursor in `Stroke` or `Pixel` mode at `0.5×`, `1×`, `2×`, or `4×` speed. Canceling/stopping replay immediately restores the exact pre-replay grid and redo stack.
@@ -107,14 +107,14 @@ node --test \
   challenge-5/tests.mjs challenge-5/tests.dom.mjs
 ```
 
-**Observed Results (69 / 69 passing):**
-- `challenge-5` (GateCraft): **11 / 11 passed** (9 engine + 2 DOM/standalone)
+**Latest Results (71 / 71 passing):**
+- `challenge-5` (GateCraft): **12 / 12 passed** (10 engine + 2 DOM/standalone)
 - `challenge-4` (LogStream 50K): **11 / 11 passed** (10 engine + 1 DOM with `<= 60` `.log-row` check)
 - `challenge-3` (PortalTab): **8 / 8 passed** (7 engine + 1 two-window `BroadcastChannel` DOM integration)
 - `challenge-1` (CadenceLock): **16 / 16 passed** (15 engine + 1 DOM keystroke/guard integration)
-- `challenge-2` (PixelReplay): **23 / 23 passed** (23 engine/transactional/replay tests)
+- `challenge-2` (PixelReplay): **24 / 24 passed** (engine, transactional/replay, and DOM-grid contract)
 
-In addition, open `http://localhost:8000/qa-browser.html` in a real browser to execute live same-origin `<iframe>` + `BroadcastChannel` + zero-console-error checks across all five applications.
+In addition, open `http://localhost:8000/qa-browser.html` in a real browser to execute live same-origin `<iframe>` + `BroadcastChannel` + zero-console-error checks across all five applications. The updated browser QA suite verifies **15 checks**, including the exact 256-cell PixelReplay grid.
 
 Each challenge also has its own standalone technical README:
 - [challenge-5/README.md](challenge-5/README.md)
@@ -126,5 +126,5 @@ Each challenge also has its own standalone technical README:
 ## Known Limitations
 - **LogStream `generator.js`:** This checkout has no separate `challenge-4/generator.js`; deterministic generation is implemented in `challenge-4/engine.js`. The official brief/starter bundle is not included here, so any requirement for a separate `generator.js` remains unverified.
 - **Official submission criteria:** No official challenge briefs, screenshot specifications, or submission checklist are included in this checkout. The README checkpoint mappings describe the implementation and tests, not verified organizer wording.
-- **Browser verification:** The bundled `qa-browser.html` suite passed **13/13** in a real browser on 2026-12-20. The five challenge pages were also checked at phone, tablet, and desktop viewport sizes.
+- **Browser verification:** The bundled `qa-browser.html` suite passed **15/15** in a real browser on 2026-12-20. The five challenge pages were also checked at phone, tablet, and desktop viewport sizes.
 - `PortalTab` requires two windows/tabs on the same origin (`http://localhost` or deployed HTTPS origin) and cannot run `BroadcastChannel` over `file://`.

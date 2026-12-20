@@ -221,36 +221,36 @@ test('PortalTab DOM Integration: two live app.js instances discover, hand off ba
     // Both windows discovered each other over BroadcastChannel
     assert.equal(leftWin.consoleErrors.length, 0);
     assert.equal(rightWin.consoleErrors.length, 0);
-    assert.equal(leftWin.doc.getElementById('pt-peer-count').textContent, '1 peer');
-    assert.equal(rightWin.doc.getElementById('pt-peer-count').textContent, '1 peer');
+    assert.equal(leftWin.doc.getElementById('pt-peer-count').textContent, '2 windows');
+    assert.equal(rightWin.doc.getElementById('pt-peer-count').textContent, '2 windows');
     assert.equal(leftWin.doc.getElementById('pt-role-badge').textContent, 'LEFT');
     assert.equal(rightWin.doc.getElementById('pt-role-badge').textContent, 'RIGHT');
-    assert.match(leftWin.doc.getElementById('pt-owner-summary').textContent, /State: LOCAL/);
-    assert.match(rightWin.doc.getElementById('pt-owner-summary').textContent, /State: REMOTE/);
+    assert.equal(leftWin.doc.getElementById('pt-owner-summary').textContent, 'In this window');
+    assert.equal(rightWin.doc.getElementById('pt-owner-summary').textContent, 'In the partner window');
 
     // Trigger "Send Through Portal" on left window -> steps until ball crosses right edge and ACK completes
     leftWin.doc.getElementById('btn-send-portal').click();
     for (let i = 0; i < 60; i += 1) {
       leftWin.stepFrame(16);
-      if (/State: LOCAL/.test(rightWin.doc.getElementById('pt-owner-summary').textContent)) break;
+      if (rightWin.doc.getElementById('pt-owner-summary').textContent === 'In this window') break;
     }
 
-    assert.match(leftWin.doc.getElementById('pt-owner-summary').textContent, /State: REMOTE/);
-    assert.match(rightWin.doc.getElementById('pt-owner-summary').textContent, /State: LOCAL/);
+    assert.equal(leftWin.doc.getElementById('pt-owner-summary').textContent, 'In the partner window');
+    assert.equal(rightWin.doc.getElementById('pt-owner-summary').textContent, 'In this window');
 
     // Verify transfer count incremented cleanly on both windows
-    assert.equal(leftWin.doc.getElementById('kv-transfers').textContent, '1 sent / 0 recv');
-    assert.equal(rightWin.doc.getElementById('kv-transfers').textContent, '0 sent / 1 recv');
+    assert.equal(leftWin.doc.getElementById('kv-transfers').textContent, '1 sent · 0 received');
+    assert.equal(rightWin.doc.getElementById('kv-transfers').textContent, '0 sent · 1 received');
 
     // Close right window while it owns the ball -> left window detects disconnect & shows recovery overlay
     rightWin.firePageHide();
-    assert.equal(leftWin.doc.getElementById('pt-peer-count').textContent, '0 peers');
+    assert.equal(leftWin.doc.getElementById('pt-peer-count').textContent, '1 window');
     assert.equal(leftWin.doc.getElementById('pt-recovery-overlay').hidden, false);
 
     // Click Recall Ball on left window -> regains local ownership and hides overlay
     leftWin.doc.getElementById('btn-overlay-recall').click();
     assert.equal(leftWin.doc.getElementById('pt-recovery-overlay').hidden, true);
-    assert.match(leftWin.doc.getElementById('pt-owner-summary').textContent, /State: LOCAL/);
+    assert.equal(leftWin.doc.getElementById('pt-owner-summary').textContent, 'In this window');
     assert.equal(leftWin.consoleErrors.length, 0);
   } finally {
     leftWin.firePageHide();
