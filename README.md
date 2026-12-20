@@ -26,6 +26,14 @@ Each challenge follows a strict separation of concerns:
 - `index.html` & `styles.css` — Semantic markup and responsive layout built on `shared/styles.css`.
 - `tests.mjs` — Automated `node:test` + `node:assert/strict` verification suite.
 
+## Interface & Motion
+
+Mission Control and the five labs each have a distinct visual language: biometric instrumentation, a pixel-art studio,
+spatial portals, a dense observability terminal, and a circuit workbench. The shared `motion.css` and `nav.js` provide
+progressive section reveals, pointer-only cursor/spotlight and magnetic interactions, and native cross-page view
+transitions where supported. Touch and keyboard use remain functional without hover effects; `prefers-reduced-motion`
+disables the motion layer and shortens decorative transitions.
+
 ---
 
 ## Challenges & Core Engineering
@@ -109,13 +117,14 @@ node --test \
 In addition, open `http://localhost:8000/qa-browser.html` in a real browser to execute live same-origin `<iframe>` + `BroadcastChannel` + zero-console-error checks across all five applications.
 
 Each challenge also has its own standalone technical README:
-- [challenge-5/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/README.md)
-- [challenge-4/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-4/README.md)
-- [challenge-3/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/README.md)
-- [challenge-1/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/README.md)
-- [challenge-2/README.md](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/README.md)
+- [challenge-5/README.md](challenge-5/README.md)
+- [challenge-4/README.md](challenge-4/README.md)
+- [challenge-3/README.md](challenge-3/README.md)
+- [challenge-1/README.md](challenge-1/README.md)
+- [challenge-2/README.md](challenge-2/README.md)
 
 ## Known Limitations
-- **LogStream `generator.js`:** No official `generator.js` was present in the repository; `challenge-4/engine.js` supplies a deterministic 50,000-record + 25/s log generator (documented in `challenge-4/README.md`).
-- **Live Browser Automation:** Chrome remote debugging (`DevToolsActivePort`) was not enabled in this environment, so live browser QA was verified via Node DOM integration harnesses (`tests.dom.mjs`), HTTP 200 asset checks, and the bundled `qa-browser.html` suite for Chrome/Brave/Safari spot-checking.
+- **LogStream `generator.js`:** This checkout has no separate `challenge-4/generator.js`; deterministic generation is implemented in `challenge-4/engine.js`. The official brief/starter bundle is not included here, so any requirement for a separate `generator.js` remains unverified.
+- **Official submission criteria:** No official challenge briefs, screenshot specifications, or submission checklist are included in this checkout. The README checkpoint mappings describe the implementation and tests, not verified organizer wording.
+- **Browser verification:** The bundled `qa-browser.html` suite passed **13/13** in a real browser on 2026-12-20. The five challenge pages were also checked at phone, tablet, and desktop viewport sizes.
 - `PortalTab` requires two windows/tabs on the same origin (`http://localhost` or deployed HTTPS origin) and cannot run `BroadcastChannel` over `file://`.

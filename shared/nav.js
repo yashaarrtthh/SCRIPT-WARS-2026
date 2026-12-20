@@ -69,4 +69,77 @@
 
   nav.append(brand, links, meta);
   mount.replaceWith(nav);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const cursor = document.createElement('span');
+  cursor.className = 'sw-cursor';
+  cursor.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cursor);
+
+  if (!reducedMotion) {
+    document.body.classList.add('sw-motion-ready', 'sw-spotlight');
+
+    const revealTargets = document.querySelectorAll(
+      'main > section, main > header, main > footer, .cl-col > section, .pt-workspace > *, .pr-workspace > *, .gc-workspace > *'
+    );
+    if ('IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        });
+      }, { threshold: 0.08 });
+      revealTargets.forEach((target) => {
+        target.classList.add('sw-reveal');
+        revealObserver.observe(target);
+      });
+    } else {
+      revealTargets.forEach((target) => target.classList.add('is-visible'));
+    }
+
+    if (finePointer) {
+      let pointerX = 0;
+      let pointerY = 0;
+      let cursorFrame = 0;
+      const moveCursor = (event) => {
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (cursorFrame) return;
+        cursorFrame = requestAnimationFrame(() => {
+          cursor.style.left = `${pointerX}px`;
+          cursor.style.top = `${pointerY}px`;
+          document.body.style.setProperty('--motion-x', `${pointerX}px`);
+          document.body.style.setProperty('--motion-y', `${pointerY}px`);
+          cursor.classList.add('is-visible');
+          cursorFrame = 0;
+        });
+      };
+      document.addEventListener('pointermove', moveCursor, { passive: true });
+      document.addEventListener('pointerleave', () => cursor.classList.remove('is-visible'));
+      document.addEventListener('pointerover', (event) => {
+        const target = event.target.closest('a, button, [role="button"], [data-cursor]');
+        cursor.classList.toggle('is-hovering', Boolean(target));
+        cursor.dataset.label = target?.dataset.cursor || (target?.matches('a') ? 'OPEN' : target ? 'USE' : '');
+      });
+      document.querySelectorAll('.sw-nav a, .sw-btn, [data-magnetic]').forEach((target) => {
+        if (target.matches(':disabled, [aria-disabled="true"]')) return;
+        target.setAttribute('data-magnetic', '');
+        target.addEventListener('pointermove', (event) => {
+          const bounds = target.getBoundingClientRect();
+          const x = (event.clientX - bounds.left - bounds.width / 2) * 0.1;
+          const y = (event.clientY - bounds.top - bounds.height / 2) * 0.1;
+          target.style.setProperty('--mag-x', `${Math.max(-5, Math.min(5, x))}px`);
+          target.style.setProperty('--mag-y', `${Math.max(-5, Math.min(5, y))}px`);
+        });
+        target.addEventListener('pointerleave', () => {
+          target.style.setProperty('--mag-x', '0px');
+          target.style.setProperty('--mag-y', '0px');
+        });
+      });
+    }
+  } else {
+    cursor.remove();
+  }
 })();

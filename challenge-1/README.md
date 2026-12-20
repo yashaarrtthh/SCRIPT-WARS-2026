@@ -3,12 +3,12 @@
 Deterministic keystroke-dynamics authentication using `performance.now()` dwell and flight intervals, 3-attempt enrollment, strict input-integrity guards, and live Canvas match visualization.
 
 ## Files
-- [index.html](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/index.html) — Enrollment/verification studio, security diagnostics strip, tolerance slider, Canvas match chart, and per-key vector table.
-- [styles.css](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/styles.css) — Self-contained dark biometric console styles (works standalone or inside the Mission Control suite).
-- [engine.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/engine.js) — Pure ES6 timing recorder, FIFO rollover matcher, `buildProfile()`, `scoreSample()`, `reevaluateVerdict()`, and profile JSON serialization with zero DOM references.
-- [app.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/app.js) — High-resolution `keydown`/`keyup` capture, `paste`/`drop` blockers, `localStorage` persistence (`sw2026:cadencelock:v1`), Canvas chart renderer, and `mountSuiteNav()`.
-- [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/tests.mjs) — Engine unit tests (`node:test`).
-- [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/tests.dom.mjs) — Full DOM event + timing integration test booting `app.js`.
+- [index.html](index.html) — Enrollment/verification studio, security diagnostics strip, tolerance slider, Canvas match chart, and per-key vector table.
+- [styles.css](styles.css) — Self-contained dark biometric console styles (works standalone or inside the Mission Control suite).
+- [engine.js](engine.js) — Pure ES6 timing recorder, FIFO rollover matcher, `buildProfile()`, `scoreSample()`, `reevaluateVerdict()`, and profile JSON serialization with zero DOM references.
+- [app.js](app.js) — High-resolution `keydown`/`keyup` capture, `paste`/`drop` blockers, `localStorage` persistence (`sw2026:cadencelock:v1`), Canvas chart renderer, and `mountSuiteNav()`.
+- [tests.mjs](tests.mjs) — Engine unit tests (`node:test`).
+- [tests.dom.mjs](tests.dom.mjs) — Full DOM event + timing integration test booting `app.js`.
 
 ---
 
@@ -32,7 +32,7 @@ Deterministic keystroke-dynamics authentication using `performance.now()` dwell 
 
 ---
 
-## Official Checkpoint Mapping
+## Checkpoint Mapping
 
 | Checkpoint | Implementation | Verification Evidence |
 | --- | --- | --- |
@@ -53,8 +53,8 @@ node --test challenge-1/tests.mjs challenge-1/tests.dom.mjs
 
 Observed output (Node v24.18.0):
 - `tests 16`, `pass 16`, `fail 0`, `skipped 0`:
-  - `15/15` engine tests in [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/tests.mjs)
-  - `1/1` DOM keystroke/event integration test in [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-1/tests.dom.mjs)
+  - `15/15` engine tests in [tests.mjs](tests.mjs)
+  - `1/1` DOM keystroke/event integration test in [tests.dom.mjs](tests.dom.mjs)
 
 ## Known Limitations
 - Browser-specific IME composition events and mobile soft-keyboard `key === 'Unidentified'` vary by OS/browser; `syncInputValue()` guards against buffer/timing desync by resetting cleanly when `entries.length` diverges from `input.value.length`.

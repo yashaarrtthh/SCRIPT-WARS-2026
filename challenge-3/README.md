@@ -3,12 +3,12 @@
 Distributed two-window browser ball physics over native `BroadcastChannel` with window geometry tracking, vertical coordinate translation, velocity preservation, atomic ACK handoff, and disconnect recovery.
 
 ## Files
-- [index.html](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/index.html) — Arena header, interactive physics canvas, portal edge glow indicators, recovery overlay, topology/geometry inspector, and live protocol log.
-- [styles.css](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/styles.css) — Self-contained dark portal theme (works standalone or inside the Mission Control suite).
-- [engine.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/engine.js) — Pure ES6 physics step (`stepPhysics`), `translateBallToReceiver`, `resolvePortalNeighbors`, and `createPortalEngine` handoff state machine with zero DOM references.
-- [app.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/app.js) — `BroadcastChannel` (`PROTOCOL_CHANNEL = 'script-wars-portaltab-v1'`) transport with `localStorage` fallback, `readGeometry()`, `requestAnimationFrame` renderer, heartbeat loop, and `mountSuiteNav()`.
-- [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/tests.mjs) — Engine unit tests (`node:test`).
-- [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/tests.dom.mjs) — Two-window live `app.js` integration test over a shared `BroadcastChannel` bus.
+- [index.html](index.html) — Arena header, interactive physics canvas, portal edge glow indicators, recovery overlay, topology/geometry inspector, and live protocol log.
+- [styles.css](styles.css) — Self-contained dark portal theme (works standalone or inside the Mission Control suite).
+- [engine.js](engine.js) — Pure ES6 physics step (`stepPhysics`), `translateBallToReceiver`, `resolvePortalNeighbors`, and `createPortalEngine` handoff state machine with zero DOM references.
+- [app.js](app.js) — `BroadcastChannel` (`PROTOCOL_CHANNEL = 'script-wars-portaltab-v1'`) transport with `localStorage` fallback, `readGeometry()`, `requestAnimationFrame` renderer, heartbeat loop, and `mountSuiteNav()`.
+- [tests.mjs](tests.mjs) — Engine unit tests (`node:test`).
+- [tests.dom.mjs](tests.dom.mjs) — Two-window live `app.js` integration test over a shared `BroadcastChannel` bus.
 
 ---
 
@@ -31,7 +31,7 @@ Distributed two-window browser ball physics over native `BroadcastChannel` with 
 
 ---
 
-## Official Checkpoint Mapping
+## Checkpoint Mapping
 
 | Checkpoint | Implementation | Verification Evidence |
 | --- | --- | --- |
@@ -68,8 +68,8 @@ node --test challenge-3/tests.mjs challenge-3/tests.dom.mjs
 
 Observed output (Node v24.18.0):
 - `tests 8`, `pass 8`, `fail 0`, `skipped 0`:
-  - `7/7` engine tests in [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/tests.mjs)
-  - `1/1` two-window `app.js` DOM + `BroadcastChannel` integration test in [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-3/tests.dom.mjs)
+  - `7/7` engine tests in [tests.mjs](tests.mjs)
+  - `1/1` two-window `app.js` DOM + `BroadcastChannel` integration test in [tests.dom.mjs](tests.dom.mjs)
 
 ## Known Limitations
 - True OS-level window geometry (`window.screenX`/`screenY`) cannot be measured in Node; `tests.dom.mjs` verifies the live `app.js` protocol with simulated window coordinates, so physical side-by-side window crossing should be verified using the manual two-window procedure above.

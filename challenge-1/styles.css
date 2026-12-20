@@ -908,3 +908,151 @@ button, input, select { font-family: inherit; color: inherit; }
     height: 260px;
   }
 }
+
+/* Biometric instrument surface */
+:root {
+  --accent-cyan: #7de2bd;
+  --accent-cyan-soft: rgba(125, 226, 189, .12);
+  --accent-cyan-border: rgba(125, 226, 189, .42);
+  --status-ok: #b6e889;
+  --status-ok-soft: rgba(182, 232, 137, .12);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(52, 124, 101, .16), transparent 38rem),
+    linear-gradient(135deg, #090e12, #0d1516 52%, #0a1013);
+}
+
+.sw-nav { position: relative; z-index: 3; }
+.cl-page { gap: 20px; }
+.cl-header {
+  align-items: end;
+  padding: clamp(32px, 7vh, 76px) 0 24px;
+  border-bottom: 1px solid rgba(125, 226, 189, .2);
+}
+.cl-eyebrow { color: #a6e8c9; }
+.cl-title {
+  font-size: clamp(42px, 7vw, 88px);
+  font-weight: 520;
+  letter-spacing: -.075em;
+  line-height: .95;
+}
+.cl-subtitle { max-width: 590px; font-size: 13px; }
+.cl-telemetry { gap: 0; border-block: 1px solid var(--border-subtle); }
+.cl-stat-chip {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+}
+.cl-stat-chip:first-child { border-left: 1px solid var(--border-subtle); }
+.cl-stat-chip__val { font-size: 22px; color: #c9efd8; }
+.cl-grid { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); gap: 20px; }
+.cl-col { gap: 20px; }
+.sw-panel,
+.cl-verdict {
+  border-radius: 3px;
+  box-shadow: none;
+  background: rgba(13, 21, 22, .82);
+}
+.sw-panel__header { padding: 14px 18px; }
+.sw-panel__body { padding: 18px; }
+.cl-step,
+.cl-guide-wrap,
+.cl-live-item,
+.cl-subscore,
+.cl-stat-chip,
+.cl-pstat {
+  border-radius: 2px;
+}
+.cl-capture-box::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(125, 226, 189, .35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.cl-capture-box:focus-within::before {
+  opacity: 1;
+  animation: cl-scan 2.4s ease-in-out infinite;
+}
+@keyframes cl-scan {
+  0%, 100% { transform: scaleX(.985); opacity: .35; }
+  50% { transform: scaleX(1); opacity: .8; }
+}
+.cl-capture-input {
+  border-radius: 2px;
+  border-color: rgba(125, 226, 189, .32);
+  background: rgba(4, 12, 12, .72);
+  padding: 16px;
+}
+.cl-capture-input:focus { box-shadow: 0 0 0 2px rgba(125, 226, 189, .12); }
+.cl-guide-wrap { background: rgba(4, 12, 12, .54); }
+.cl-guide { font-size: clamp(16px, 2vw, 21px); letter-spacing: .04em; }
+.cl-verdict { border-left: 2px solid rgba(125, 226, 189, .55); }
+.cl-verdict__score { font-size: 38px; letter-spacing: -.07em; }
+.cl-chart-wrap {
+  border-radius: 2px;
+  background-color: #08100f;
+  background-image: linear-gradient(rgba(125, 226, 189, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(125, 226, 189, .045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.cl-table-scroll { scrollbar-color: #35594b #091110; }
+.cl-table { font-size: 11px; }
+.cl-table th { background: rgba(125, 226, 189, .045); }
+.cl-page .sw-btn { border-radius: 2px; }
+.cl-page .sw-badge { border-radius: 2px; }
+
+@media (max-width: 760px) {
+  .cl-header { padding-top: 40px; }
+  .cl-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cl-stat-chip:first-child { border-left: 0; }
+}
+
+@media (max-width: 1100px) {
+  .cl-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-capture-box:focus-within::before { animation: none; }
+}
+
+.cl-header {
+  position: relative;
+  isolation: isolate;
+}
+
+.cl-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 52%;
+  right: 4%;
+  width: clamp(150px, 22vw, 260px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(125, 226, 189, .16);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 8deg, transparent 0 13deg, rgba(125, 226, 189, .12) 13.2deg 13.6deg, transparent 13.8deg 30deg),
+    radial-gradient(circle, transparent 0 29%, rgba(125, 226, 189, .07) 29.3% 29.7%, transparent 30% 47%, rgba(125, 226, 189, .08) 47.3% 47.7%, transparent 48%);
+  mask: radial-gradient(circle, transparent 0 16%, #000 17% 72%, transparent 73%);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cl-page :is(button, input, select, a):focus-visible {
+  outline-color: #a6e8c9;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .cl-header::after { right: 0; opacity: .5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-header::after { display: none; }
+}

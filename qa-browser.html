@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SCRIPT WARS 2026 — Live Browser QA Suite</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./shared/styles.css" />
+  <link rel="stylesheet" href="./shared/motion.css" />
   <style>
     .qa-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin: 14px 0 18px; }
     .qa-title { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
@@ -175,13 +177,20 @@
         b.doc.getElementById('select-slot').dispatchEvent(new Event('change'));
         await sleep(150);
         a.doc.getElementById('btn-send-portal').click();
-        await sleep(1400);
-        const txA = a.doc.getElementById('kv-transfers').textContent;
-        const txB = b.doc.getElementById('kv-transfers').textContent;
+        const deadline = Date.now() + 10000;
+        let txA = a.doc.getElementById('kv-transfers').textContent;
+        let txB = b.doc.getElementById('kv-transfers').textContent;
+        const sentByA = () => Number(txA.match(/(\d+) sent/)?.[1] || 0);
+        const receivedByB = () => Number(txB.match(/\/ (\d+) recv/)?.[1] || 0);
+        while (Date.now() < deadline && !(sentByA() > 0 && receivedByB() > 0)) {
+          await sleep(100);
+          txA = a.doc.getElementById('kv-transfers').textContent;
+          txB = b.doc.getElementById('kv-transfers').textContent;
+        }
         record('Challenge 3 — PortalTab', '200 PTS', [
           { name: 'Zero console/page errors', ok: a.errors.length === 0 && b.errors.length === 0, detail: `${a.errors.length + b.errors.length} errors` },
-          { name: 'Two-window BroadcastChannel discovery', ok: peersA.startsWith('1') && peersB.startsWith('1'), detail: `${peersA} / ${peersB}` },
-          { name: 'Cross-window ball handoff', ok: !txA.startsWith('0 sent') || !txB.endsWith('0 recv'), detail: `A(${txA}) B(${txB})` },
+          { name: 'Two-window BroadcastChannel discovery', ok: Number.parseInt(peersA, 10) > 0 && Number.parseInt(peersB, 10) > 0, detail: `${peersA} / ${peersB}` },
+          { name: 'Cross-window ball handoff', ok: sentByA() > 0 && receivedByB() > 0, detail: `A(${txA}) B(${txB})` },
         ]);
       }
 
@@ -203,12 +212,12 @@
       {
         const ctx = await loadFrame(frameA, './challenge-2/index.html');
         await sleep(200);
-        ctx.doc.getElementById('btnDemo').click();
+        ctx.doc.getElementById('loadDemoBtn').click();
         await sleep(80);
-        const undoBefore = ctx.doc.getElementById('undoCount').textContent;
-        ctx.doc.getElementById('btnUndo').click();
+        const undoBefore = ctx.doc.getElementById('undoDepthVal').textContent;
+        ctx.doc.getElementById('undoBtn').click();
         await sleep(50);
-        const undoAfter = ctx.doc.getElementById('undoCount').textContent;
+        const undoAfter = ctx.doc.getElementById('undoDepthVal').textContent;
         record('Challenge 2 — PixelReplay', '100 PTS', [
           { name: 'Zero console/page errors', ok: ctx.errors.length === 0, detail: `${ctx.errors.length} errors` },
           { name: 'Demo load & transactional undo', ok: Number(undoAfter) < Number(undoBefore), detail: `${undoBefore} -> ${undoAfter}` },

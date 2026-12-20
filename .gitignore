@@ -1,0 +1,28 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+credentials.*.json
+service-account*.json
+secrets/
+
+# Dependencies
+node_modules/
+
+# Generated output and local artifacts
+build/
+dist/
+coverage/
+.cache/
+playwright-report/
+test-results/
+*.log
+.DS_Store

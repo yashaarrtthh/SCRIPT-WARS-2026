@@ -3,12 +3,12 @@
 Interactive pure-vanilla digital logic circuit editor and double-buffered tick simulator.
 
 ## Files
-- [index.html](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/index.html) — Studio layout, palette, SVG wire layer, node layer, inspector, and JSON import/export modal.
-- [styles.css](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/styles.css) — Self-contained dark theme styling (works standalone or inside the Mission Control suite).
-- [engine.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/engine.js) — Pure ES6 logic simulation engine (`CircuitEngine`, `NODE_DEFS`, `validateCircuitSchema`, `PRESETS`) with zero DOM references.
-- [app.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/app.js) — Interactive canvas controller, Bezier SVG wiring, node dragging, playback loop, `localStorage` persistence (`gatecraft.v1.circuit`, `gatecraft.v1.prefs`), and `mountSuiteNav()`.
-- [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/tests.mjs) — Engine unit tests (`node:test`).
-- [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/tests.dom.mjs) — DOM + UI integration tests booting `app.js`.
+- [index.html](index.html) — Studio layout, palette, SVG wire layer, node layer, inspector, and JSON import/export modal.
+- [styles.css](styles.css) — Self-contained dark theme styling (works standalone or inside the Mission Control suite).
+- [engine.js](engine.js) — Pure ES6 logic simulation engine (`CircuitEngine`, `NODE_DEFS`, `validateCircuitSchema`, `PRESETS`) with zero DOM references.
+- [app.js](app.js) — Interactive canvas controller, Bezier SVG wiring, node dragging, playback loop, `localStorage` persistence (`gatecraft.v1.circuit`, `gatecraft.v1.prefs`), and `mountSuiteNav()`.
+- [tests.mjs](tests.mjs) — Engine unit tests (`node:test`).
+- [tests.dom.mjs](tests.dom.mjs) — DOM + UI integration tests booting `app.js`.
 
 ---
 
@@ -33,7 +33,7 @@ Interactive pure-vanilla digital logic circuit editor and double-buffered tick s
 
 ---
 
-## Official Checkpoint Mapping
+## Checkpoint Mapping
 
 | Checkpoint | Implementation | Verification Evidence |
 | --- | --- | --- |
@@ -57,8 +57,8 @@ node --test challenge-5/tests.mjs challenge-5/tests.dom.mjs
 
 Observed output (Node v24.18.0):
 - `tests 11`, `pass 11`, `fail 0`, `skipped 0` (`99.03 ms`):
-  - `9/9` engine unit tests in [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/tests.mjs)
-  - `2/2` DOM integration & standalone boot tests in [tests.dom.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-5/tests.dom.mjs)
+  - `9/9` engine unit tests in [tests.mjs](tests.mjs)
+  - `2/2` DOM integration & standalone boot tests in [tests.dom.mjs](tests.dom.mjs)
 
 ## Known Limitations
 - Automated DOM tests run in a lightweight Node DOM/SVG harness (`tests.dom.mjs`); real-browser pointer-drag pixel geometry should also be spot-checked in `qa-browser.html` or directly at `challenge-5/index.html`.

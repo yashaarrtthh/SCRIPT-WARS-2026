@@ -3,11 +3,11 @@
 Interactive 16×16 pixel editor with gapless Pointer Events drag painting, transactional undo/redo, branching history, and non-destructive animated replay.
 
 ## Files
-- [index.html](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/index.html) — 16×16 canvas workspace, tool palette, color swatches, branching history timeline, and replay deck.
-- [styles.css](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/styles.css) — Pixel studio layout using `../shared/styles.css` tokens.
-- [engine.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/engine.js) — Pure ES6 `PixelReplayEngine`, `interpolateCells`, `buildReplayFrames`, and `validateState` with zero DOM references.
-- [app.js](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/app.js) — Pointer Events capture (`onPointerDown`, `onPointerMove`, `finishPointerStroke`), high-DPI `<canvas>` renderer, `requestAnimationFrame` replay loop (`replayTick`), PNG/JSON export, and `localStorage` persistence (`sw2026_pixelreplay_v1`).
-- [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/tests.mjs) — Automated `node:test` verification suite (23 tests across 8 suites).
+- [index.html](index.html) — 16×16 canvas workspace, tool palette, color swatches, branching history timeline, and replay deck.
+- [styles.css](styles.css) — Pixel studio layout using `../shared/styles.css` tokens.
+- [engine.js](engine.js) — Pure ES6 `PixelReplayEngine`, `interpolateCells`, `buildReplayFrames`, and `validateState` with zero DOM references.
+- [app.js](app.js) — Pointer Events capture (`onPointerDown`, `onPointerMove`, `finishPointerStroke`), high-DPI `<canvas>` renderer, `requestAnimationFrame` replay loop (`replayTick`), PNG/JSON export, and `localStorage` persistence (`sw2026_pixelreplay_v1`).
+- [tests.mjs](tests.mjs) — Automated `node:test` verification suite (23 tests across 8 suites).
 
 ---
 
@@ -28,7 +28,7 @@ Interactive 16×16 pixel editor with gapless Pointer Events drag painting, trans
 
 ---
 
-## Official Checkpoint Mapping
+## Checkpoint Mapping
 
 | Checkpoint | Implementation | Verification Evidence |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ node --test challenge-2/tests.mjs
 ```
 
 Observed output (Node v24.18.0):
-- `tests 23`, `suites 8`, `pass 23`, `fail 0`, `skipped 0` (`82.80 ms`) in [tests.mjs](file:///Users/yash.aarrtthh/SCRIPT-WARS-2026/challenge-2/tests.mjs).
+- `tests 23`, `suites 8`, `pass 23`, `fail 0`, `skipped 0` (`82.80 ms`) in [tests.mjs](tests.mjs).
 
 ## Known Limitations
 - Because `challenge-2/index.html` links `../shared/styles.css` and `../shared/nav.js` (preserved untouched per mission protocol), `PixelReplay` is designed to be served from the repository root (`SCRIPT-WARS-2026/`).
