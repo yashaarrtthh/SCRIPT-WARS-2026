@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GateCraft — Digital Logic Simulator | Script Wars 2026</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="sw-nav" data-challenge="5"></div>
+
+  <div class="gc-app">
+    <!-- Top Studio Control Bar -->
+    <header class="gc-toolbar" aria-label="Circuit Controls">
+      <div class="gc-toolbar__brand">
+        <div class="gc-title-wrap">
+          <h1 class="gc-title">GateCraft</h1>
+          <span class="sw-badge sw-badge--cyan" id="gc-circuit-name">Half Adder</span>
+        </div>
+        <span class="sw-badge" id="gc-sim-status" role="status" aria-live="polite">
+          <span class="gc-status-dot" aria-hidden="true"></span>
+          <span id="gc-sim-status-text">PAUSED</span>
+        </span>
+      </div>
+
+      <div class="gc-toolbar__group gc-playback" role="group" aria-label="Simulation Playback">
+        <button type="button" class="sw-btn sw-btn--primary" id="btn-play" title="Play / Pause (Space)">
+          <span class="gc-btn-icon" id="btn-play-icon" aria-hidden="true">&#9654;</span>
+          <span id="btn-play-label">Play</span>
+        </button>
+        <button type="button" class="sw-btn" id="btn-step" title="Single Tick (S)">
+          <span class="gc-btn-icon" aria-hidden="true">&#9197;</span>
+          <span>Step</span>
+        </button>
+        <button type="button" class="sw-btn" id="btn-reset" title="Reset states (R)">
+          <span class="gc-btn-icon" aria-hidden="true">&#8634;</span>
+          <span>Reset</span>
+        </button>
+
+        <label class="gc-speed" for="clock-speed" title="Clock Frequency">
+          <span class="gc-speed__lbl">CLK</span>
+          <input
+            type="range"
+            id="clock-speed"
+            min="1"
+            max="20"
+            step="1"
+            value="4"
+            aria-label="Clock speed in Hz"
+          />
+          <span class="gc-speed__val" id="clock-speed-val">4 Hz</span>
+        </label>
+      </div>
+
+      <div class="gc-toolbar__group gc-actions" role="group" aria-label="Circuit Actions">
+        <label class="sw-sr-only" for="preset-select">Load Circuit Preset</label>
+        <select class="sw-select gc-preset-select" id="preset-select" title="Load a preset circuit">
+          <option value="" disabled>Presets&hellip;</option>
+        </select>
+        <button type="button" class="sw-btn sw-btn--violet" id="btn-json" title="Import or Export JSON (J)">
+          JSON
+        </button>
+        <button type="button" class="sw-btn sw-btn--danger" id="btn-clear" title="Clear entire canvas">
+          Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Studio Workspace -->
+    <div class="gc-workspace">
+      <!-- Left Component Palette -->
+      <aside class="gc-palette" aria-label="Component Palette">
+        <div class="gc-panel-head">
+          <span class="gc-panel-title">Components</span>
+          <span class="gc-panel-hint">Click or drag</span>
+        </div>
+
+        <div class="gc-palette__section">
+          <div class="gc-palette__heading">I / O</div>
+          <div class="gc-palette__list" id="palette-io"></div>
+        </div>
+
+        <div class="gc-palette__section">
+          <div class="gc-palette__heading">Logic Gates</div>
+          <div class="gc-palette__list" id="palette-gates"></div>
+        </div>
+
+        <div class="gc-palette__help">
+          <div class="gc-palette__heading">Shortcuts</div>
+          <ul class="gc-shortcuts">
+            <li><kbd>Space</kbd><span>Play / Pause</span></li>
+            <li><kbd>S</kbd><span>Single Step</span></li>
+            <li><kbd>R</kbd><span>Reset States</span></li>
+            <li><kbd>Del</kbd><span>Delete Selected</span></li>
+            <li><kbd>Esc</kbd><span>Cancel Wire</span></li>
+            <li><kbd>DblClick</kbd><span>Rename Label</span></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Center Circuit Canvas -->
+      <main class="gc-canvas-wrap" id="canvas-wrap" aria-label="Circuit Canvas">
+        <div class="gc-canvas" id="canvas" tabindex="0">
+          <!-- Crisp SVG wire layer -->
+          <svg class="gc-wires" id="wire-layer" aria-hidden="true">
+            <defs>
+              <filter id="gc-glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="gc-glow-err" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="wire-edges"></g>
+            <path id="wire-preview" class="gc-wire-preview" d="" hidden></path>
+          </svg>
+
+          <!-- HTML interactive node layer -->
+          <div class="gc-nodes" id="node-layer"></div>
+
+          <!-- Active wire delete button (appears near selected wire midpoint) -->
+          <button
+            type="button"
+            id="wire-delete-btn"
+            class="gc-wire-delete"
+            title="Delete selected wire (Del)"
+            aria-label="Delete selected wire"
+            hidden
+          >&times;</button>
+
+          <!-- Empty canvas prompt -->
+          <div class="gc-empty" id="empty-state" hidden>
+            <div class="gc-empty__title">Blank Canvas</div>
+            <p class="gc-empty__sub">
+              Add components from the left palette or load a preset like
+              <strong>SR-Latch</strong> or <strong>Full Adder</strong>.
+            </p>
+            <button type="button" class="sw-btn sw-btn--primary" id="btn-empty-preset">
+              Load Half Adder
+            </button>
+          </div>
+        </div>
+
+        <!-- Top-center wire mode indicator -->
+        <div class="gc-wire-banner" id="wire-banner" role="status" hidden>
+          <span class="gc-wire-banner__dot" aria-hidden="true"></span>
+          <span id="wire-banner-text">Connect to a compatible input pin</span>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-cancel-wire">Cancel (Esc)</button>
+        </div>
+
+        <!-- Floating bottom-right canvas tools -->
+        <div class="gc-canvas-tools" aria-label="Canvas Utilities">
+          <button
+            type="button"
+            class="sw-btn sw-btn--sm is-active"
+            id="btn-snap"
+            aria-pressed="true"
+            title="Toggle 20px Snap-to-Grid"
+          >
+            Grid 20px
+          </button>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-recenter" title="Auto-fit layout to origin">
+            Fit
+          </button>
+        </div>
+      </main>
+
+      <!-- Right Inspector Panel -->
+      <aside class="gc-inspector" aria-label="Inspector Panel">
+        <div class="gc-panel-head">
+          <span class="gc-panel-title">Inspector</span>
+          <span class="gc-panel-hint" id="inspector-kind">Telemetry</span>
+        </div>
+        <div class="gc-inspector__body" id="inspector-body"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Telemetry Status Bar -->
+    <footer class="gc-statusbar" aria-label="Simulation Status">
+      <div class="gc-statusbar__items">
+        <span class="gc-stat">TICK <strong id="stat-tick">00000</strong></span>
+        <span class="gc-stat">NODES <strong id="stat-nodes">0</strong></span>
+        <span class="gc-stat">WIRES <strong id="stat-wires">0</strong></span>
+        <span class="gc-stat">DELTA <strong id="stat-delta">0</strong></span>
+        <span class="gc-stat">ENGINE <strong>DBL-BUF</strong></span>
+      </div>
+      <div class="gc-statusbar__right">
+        <span class="gc-save-status" id="stat-save">Ready</span>
+        <span class="gc-status-hint" id="stat-hint">Click output pin &rarr; input pin to wire</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- JSON Import / Export Modal -->
+  <div class="gc-modal-backdrop" id="json-modal" role="dialog" aria-modal="true" aria-labelledby="json-modal-title" hidden>
+    <div class="gc-modal">
+      <div class="gc-modal__head">
+        <div>
+          <h2 class="gc-modal__title" id="json-modal-title">Circuit JSON Import / Export</h2>
+          <p class="gc-modal__sub">Strict schema validation prevents malformed, dangling, or duplicate-driver imports.</p>
+        </div>
+        <button type="button" class="sw-btn sw-btn--sm" id="btn-json-close" aria-label="Close JSON dialog">&times;</button>
+      </div>
+
+      <div class="gc-modal__tabs" role="tablist">
+        <button type="button" class="gc-tab is-active" id="tab-export" role="tab" aria-selected="true">Export</button>
+        <button type="button" class="gc-tab" id="tab-import" role="tab" aria-selected="false">Import</button>
+      </div>
+
+      <div class="gc-modal__body">
+        <textarea
+          id="json-textarea"
+          class="gc-json-editor"
+          spellcheck="false"
+          aria-label="Circuit JSON payload"
+        ></textarea>
+
+        <div class="gc-json-errors" id="json-errors" role="alert" hidden>
+          <div class="gc-json-errors__title">Validation Failed</div>
+          <ul id="json-errors-list"></ul>
+        </div>
+      </div>
+
+      <div class="gc-modal__foot">
+        <div class="gc-modal__foot-left">
+          <button type="button" class="sw-btn" id="btn-json-copy">Copy</button>
+          <button type="button" class="sw-btn" id="btn-json-download">Download .json</button>
+          <label class="sw-btn gc-file-btn" id="lbl-json-upload" hidden>
+            Load File
+            <input type="file" id="input-json-file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <div class="gc-modal__foot-right">
+          <button type="button" class="sw-btn" id="btn-json-cancel">Close</button>
+          <button type="button" class="sw-btn sw-btn--primary" id="btn-json-apply" hidden>
+            Validate &amp; Import
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="gc-toasts" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="../shared/nav.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortalTab — SCRIPT WARS 2026</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="sw-nav" data-challenge="3"></div>
+
+  <main class="sw-page pt-page">
+    <header class="pt-header">
+      <div class="pt-title-group">
+        <div class="pt-eyebrow">
+          <span>Challenge 03 &middot; 200 PTS</span>
+          <span class="sw-muted">&middot;</span>
+          <span id="pt-transport-pill">BroadcastChannel</span>
+        </div>
+        <h1 class="pt-title">PortalTab</h1>
+      </div>
+
+      <div class="pt-header__actions">
+        <span id="pt-role-badge" class="sw-badge sw-badge--cyan">SOLO</span>
+        <span id="pt-tab-badge" class="sw-badge sw-mono">TAB —</span>
+        <span id="pt-conn-badge" class="sw-badge sw-badge--warn">
+          <span class="pt-status-dot" aria-hidden="true"></span>
+          <span id="pt-conn-text">WAITING FOR PEER</span>
+        </span>
+        <button id="btn-open-partner" class="sw-btn sw-btn--primary" type="button">
+          Open Partner Window
+        </button>
+      </div>
+    </header>
+
+    <div id="pt-fallback-banner" class="pt-alert" role="status" hidden>
+      <span id="pt-fallback-text"></span>
+    </div>
+
+    <div id="pt-conflict-banner" class="pt-alert" role="status" hidden>
+      <span>Both windows share the same manual slot override. Using deterministic screenX/ID tie-break — switch one to Auto or the opposite side for cleaner layout.</span>
+    </div>
+
+    <section class="sw-panel pt-controls" aria-label="Physics and portal controls">
+      <div class="pt-controls__group">
+        <button id="btn-spawn" class="sw-btn sw-btn--primary" type="button">Spawn / Launch</button>
+        <button id="btn-send-portal" class="sw-btn sw-btn--violet" type="button" disabled>Send to Portal</button>
+        <button id="btn-recall" class="sw-btn" type="button">Recall Ball</button>
+        <button id="btn-pause" class="sw-btn" type="button" aria-pressed="false">Pause</button>
+      </div>
+
+      <div class="pt-controls__group">
+        <button id="btn-gravity" class="sw-btn sw-btn--sm" type="button" aria-pressed="false">Gravity: Off</button>
+        <button id="btn-friction" class="sw-btn sw-btn--sm" type="button" aria-pressed="false">Friction: Off</button>
+
+        <label class="pt-field" for="select-speed">
+          Speed
+          <select id="select-speed" class="sw-select pt-select">
+            <option value="0.5">0.5&times;</option>
+            <option value="1" selected>1&times;</option>
+            <option value="1.5">1.5&times;</option>
+            <option value="2">2&times;</option>
+          </select>
+        </label>
+
+        <label class="pt-field" for="select-slot">
+          Slot
+          <select id="select-slot" class="sw-select pt-select">
+            <option value="auto" selected>Auto (screenX)</option>
+            <option value="left">Force Left</option>
+            <option value="right">Force Right</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="pt-workspace">
+      <div class="sw-panel pt-arena-panel">
+        <div class="pt-arena-meta">
+          <span id="pt-owner-summary">Owner: — &middot; Epoch 0</span>
+          <span class="pt-arena-hint">Drag anywhere to aim &amp; flick ball</span>
+        </div>
+
+        <div id="pt-canvas-wrap" class="pt-canvas-wrap">
+          <canvas id="pt-canvas" class="pt-canvas" aria-label="PortalTab physics arena"></canvas>
+          <div id="pt-edge-left" class="pt-portal-edge pt-portal-edge--left" aria-hidden="true"></div>
+          <div id="pt-edge-right" class="pt-portal-edge pt-portal-edge--right" aria-hidden="true"></div>
+
+          <div id="pt-recovery-overlay" class="pt-recovery-overlay" hidden>
+            <div class="pt-recovery-card">
+              <span class="sw-badge sw-badge--warn">PEER DISCONNECTED WITH BALL</span>
+              <h3>Partner window went offline</h3>
+              <p id="pt-recovery-detail">The last known owner closed or stopped sending heartbeats. Safely recall the ball to reclaim ownership with a new epoch.</p>
+              <button id="btn-overlay-recall" class="sw-btn sw-btn--primary" type="button">
+                Recall / Spawn Ball
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="pt-sidebar">
+        <section class="sw-panel">
+          <div class="sw-panel__header">
+            <h2 class="sw-panel__title">Window Topology</h2>
+            <span id="pt-peer-count" class="sw-badge">0 peers</span>
+          </div>
+          <div class="sw-panel__body">
+            <div id="pt-topology-map" class="pt-topology-map" aria-label="Spatial layout of connected windows">
+              <div class="pt-topo-empty">Open a partner window to link portals</div>
+            </div>
+
+            <div class="pt-kv-grid">
+              <div class="pt-kv">
+                <div class="pt-kv__label">Window Pos</div>
+                <div id="kv-pos" class="pt-kv__value">—</div>
+              </div>
+              <div class="pt-kv">
+                <div class="pt-kv__label">Viewport</div>
+                <div id="kv-size" class="pt-kv__value">—</div>
+              </div>
+              <div class="pt-kv">
+                <div class="pt-kv__label">Portal Offset</div>
+                <div id="kv-offset" class="pt-kv__value">—</div>
+              </div>
+              <div class="pt-kv">
+                <div class="pt-kv__label">Last RTT</div>
+                <div id="kv-rtt" class="pt-kv__value">—</div>
+              </div>
+              <div class="pt-kv">
+                <div class="pt-kv__label">Transfers</div>
+                <div id="kv-transfers" class="pt-kv__value pt-kv__value--cyan">0 sent / 0 recv</div>
+              </div>
+              <div class="pt-kv">
+                <div class="pt-kv__label">Safety</div>
+                <div id="kv-safety" class="pt-kv__value pt-kv__value--ok">0 rb / 0 dup</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sw-panel pt-log-panel">
+          <div class="sw-panel__header">
+            <h2 class="sw-panel__title">Protocol Log</h2>
+            <div class="pt-log-actions">
+              <label class="pt-log-toggle">
+                <input id="chk-log-hb" type="checkbox" />
+                HB
+              </label>
+              <button id="btn-clear-log" class="sw-btn sw-btn--sm" type="button">Clear</button>
+            </div>
+          </div>
+          <div id="pt-log-list" class="pt-log-list" role="log" aria-live="polite">
+            <div class="pt-log-empty">Waiting for protocol events&hellip;</div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="../shared/nav.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

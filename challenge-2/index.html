@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PixelReplay — Challenge 2 | SCRIPT WARS 2026</title>
+    <link rel="stylesheet" href="../shared/styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="sw-nav" data-challenge="2"></div>
+
+    <main class="sw-page pr-page">
+      <!-- Header Strip -->
+      <header class="sw-panel pr-header">
+        <div class="pr-header__identity">
+          <div class="pr-header__title-row">
+            <h1 class="pr-header__title">PixelReplay</h1>
+            <span class="sw-badge sw-badge--cyan">100 PTS</span>
+            <span class="sw-badge" id="statusBadge">Ready</span>
+          </div>
+          <p class="pr-header__sub">
+            16×16 transactional pixel editor with Bresenham stroke interpolation, branching undo/redo history, and non-destructive animated replay.
+          </p>
+        </div>
+
+        <div class="pr-header__stats" aria-live="polite">
+          <span class="sw-badge" id="paintedBadge">0 / 256 px</span>
+          <span class="sw-badge" id="cursorBadge">Rev 0 / 0</span>
+          <span class="sw-badge" id="storageBadge">Saved</span>
+        </div>
+      </header>
+
+      <!-- Main Studio Workspace -->
+      <section class="pr-workspace" aria-label="PixelReplay Studio">
+        <!-- Left Panel: Tools, Palette & Actions -->
+        <aside class="sw-panel" aria-label="Drawing Tools and Palette">
+          <div class="sw-panel__header">
+            <h2 class="sw-panel__title">Toolbox</h2>
+            <span class="sw-badge sw-mono" id="activeToolBadge">DRAW</span>
+          </div>
+
+          <div class="sw-panel__body">
+            <!-- Tool Selector -->
+            <div class="pr-section">
+              <div class="pr-section__label">
+                <span>Tools</span>
+                <span>Alt+Click = Pick</span>
+              </div>
+              <div class="pr-tools" role="radiogroup" aria-label="Active Tool">
+                <button
+                  type="button"
+                  class="pr-tool-btn is-active"
+                  id="toolDraw"
+                  data-tool="draw"
+                  role="radio"
+                  aria-checked="true"
+                  title="Brush / Draw (B)"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                  <span>Draw</span>
+                  <kbd class="pr-kbd">B</kbd>
+                </button>
+
+                <button
+                  type="button"
+                  class="pr-tool-btn"
+                  id="toolErase"
+                  data-tool="erase"
+                  role="radio"
+                  aria-checked="false"
+                  title="Eraser (E)"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+                    <path d="M22 21H7" />
+                    <path d="m5 11 9 9" />
+                  </svg>
+                  <span>Erase</span>
+                  <kbd class="pr-kbd">E</kbd>
+                </button>
+
+                <button
+                  type="button"
+                  class="pr-tool-btn"
+                  id="toolPick"
+                  data-tool="pick"
+                  role="radio"
+                  aria-checked="false"
+                  title="Eyedropper / Color Pick (I)"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m2 22 1-1h3l9-9" />
+                    <path d="M3 21v-3l9-9" />
+                    <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
+                  </svg>
+                  <span>Pick</span>
+                  <kbd class="pr-kbd">I</kbd>
+                </button>
+              </div>
+            </div>
+
+            <!-- Color Picker & Palette -->
+            <div class="pr-section">
+              <div class="pr-section__label">
+                <span>Color</span>
+                <span>Custom / Palette</span>
+              </div>
+              <div class="pr-color-row">
+                <div class="pr-color-input-wrap" title="Choose custom hex color">
+                  <input
+                    type="color"
+                    id="customColorInput"
+                    class="pr-color-input"
+                    value="#22d3ee"
+                    aria-label="Custom pixel color"
+                  />
+                </div>
+                <div class="pr-color-meta">
+                  <span class="pr-color-hex" id="activeColorHex">#22D3EE</span>
+                  <span class="pr-color-hint">Click swatch or picker</span>
+                </div>
+              </div>
+              <div class="pr-palette" id="paletteGrid" role="group" aria-label="Engineering color palette"></div>
+            </div>
+
+            <!-- Canvas & Export Actions -->
+            <div class="pr-section">
+              <div class="pr-section__label">
+                <span>Canvas &amp; I/O</span>
+                <span>16×16</span>
+              </div>
+              <div class="pr-actions-grid">
+                <button type="button" class="sw-btn is-active" id="toggleGridBtn" aria-pressed="true">
+                  Gridlines
+                </button>
+                <button type="button" class="sw-btn sw-btn--danger" id="clearCanvasBtn">
+                  Clear
+                </button>
+                <button type="button" class="sw-btn sw-btn--violet sw-btn--full" id="loadDemoBtn">
+                  Load Demo Sprite
+                </button>
+                <button type="button" class="sw-btn sw-btn--primary" id="exportPngBtn">
+                  Export PNG
+                </button>
+                <button type="button" class="sw-btn" id="exportJsonBtn">
+                  Export JSON
+                </button>
+                <button type="button" class="sw-btn sw-btn--full" id="importJsonBtn">
+                  Import JSON State
+                </button>
+                <input
+                  type="file"
+                  id="importFileInput"
+                  accept="application/json,.json"
+                  class="pr-hidden"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Panel: Interactive 16×16 Canvas -->
+        <section class="sw-panel pr-stage" aria-label="16 by 16 Pixel Canvas">
+          <div class="sw-panel__header">
+            <h2 class="sw-panel__title">Canvas · 16×16 Matrix</h2>
+            <div class="pr-stage__header-right">
+              <span class="sw-badge sw-mono" id="hoverCoordBadge">— , —</span>
+              <span class="sw-badge sw-mono" id="hoverColorBadge">Empty</span>
+            </div>
+          </div>
+
+          <div class="sw-panel__body pr-stage__body">
+            <div class="pr-canvas-frame tool-draw" id="canvasFrame">
+              <canvas
+                id="pixelCanvas"
+                class="pr-canvas"
+                width="512"
+                height="512"
+                aria-label="Interactive 16 by 16 pixel art grid"
+              ></canvas>
+              <div class="pr-replay-banner pr-hidden" id="replayBanner" role="status">
+                <span class="pr-replay-banner__dot" aria-hidden="true"></span>
+                <span id="replayBannerText">Replay Active · Editing Locked</span>
+              </div>
+            </div>
+
+            <div class="pr-stage__footer">
+              <span id="strokeHint">Drag across cells — 1 drag = 1 undo transaction</span>
+              <span id="lastActionMeta">No strokes yet</span>
+            </div>
+
+            <div class="pr-shortcuts-hint" aria-label="Keyboard shortcuts">
+              <span><kbd class="pr-kbd">Ctrl/⌘+Z</kbd> Undo</span>
+              <span><kbd class="pr-kbd">Ctrl/⌘+Shift+Z</kbd> Redo</span>
+              <span><kbd class="pr-kbd">G</kbd> Grid</span>
+              <span><kbd class="pr-kbd">Space</kbd> Play/Pause Replay</span>
+              <span><kbd class="pr-kbd">Esc</kbd> Cancel</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Panel: Branching History Timeline -->
+        <aside class="sw-panel pr-history-panel" aria-label="Branching History Timeline">
+          <div class="sw-panel__header">
+            <h2 class="sw-panel__title">History Timeline</h2>
+            <span class="sw-badge sw-mono" id="branchStateBadge">HEAD</span>
+          </div>
+
+          <div class="sw-panel__body">
+            <div class="pr-history-stats">
+              <div class="pr-stat-box">
+                <span class="pr-stat-box__val" id="undoDepthVal">0</span>
+                <span class="pr-stat-box__lbl">Undo</span>
+              </div>
+              <div class="pr-stat-box">
+                <span class="pr-stat-box__val" id="redoDepthVal">0</span>
+                <span class="pr-stat-box__lbl">Redo</span>
+              </div>
+              <div class="pr-stat-box">
+                <span class="pr-stat-box__val" id="totalStrokesVal">0</span>
+                <span class="pr-stat-box__lbl">Total</span>
+              </div>
+            </div>
+
+            <div class="pr-history-controls">
+              <button type="button" class="sw-btn" id="undoBtn" disabled title="Undo (Ctrl/Cmd+Z)">
+                ↶ Undo
+              </button>
+              <button type="button" class="sw-btn" id="redoBtn" disabled title="Redo (Ctrl/Cmd+Shift+Z)">
+                ↷ Redo
+              </button>
+            </div>
+
+            <div class="pr-branch-notice" id="branchNotice" role="note">
+              <span>⚠</span>
+              <span id="branchNoticeText">
+                Drawing now will discard redo history.
+              </span>
+            </div>
+
+            <div class="pr-timeline" id="historyTimeline" role="list" aria-label="Committed transactions"></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Bottom Animated Replay Deck -->
+      <section class="sw-panel pr-replay-deck" id="replayDeck" aria-label="Animated Replay Deck">
+        <div class="sw-panel__header">
+          <h2 class="sw-panel__title">Replay Deck</h2>
+          <span class="sw-badge sw-badge--violet sw-mono" id="replayStatusBadge">Idle</span>
+        </div>
+
+        <div class="sw-panel__body">
+          <div class="pr-replay-controls">
+            <div class="pr-replay-group">
+              <button type="button" class="sw-btn sw-btn--violet" id="replayPlayBtn">
+                ▶ Play Replay
+              </button>
+              <button type="button" class="sw-btn" id="replayStepBackBtn" disabled title="Previous replay frame">
+                ◀ Step
+              </button>
+              <button type="button" class="sw-btn" id="replayStepFwdBtn" disabled title="Next replay frame">
+                Step ▶
+              </button>
+              <button type="button" class="sw-btn sw-btn--danger" id="replayStopBtn" disabled title="Stop and restore exact pre-replay canvas (Esc)">
+                ■ Stop / Restore
+              </button>
+            </div>
+
+            <div class="pr-replay-group">
+              <div class="pr-pill-group" role="group" aria-label="Replay granularity mode">
+                <button type="button" class="pr-pill is-active" data-replay-mode="stroke" aria-pressed="true">
+                  Stroke
+                </button>
+                <button type="button" class="pr-pill" data-replay-mode="pixel" aria-pressed="false">
+                  Pixel
+                </button>
+              </div>
+
+              <div class="pr-pill-group" role="group" aria-label="Replay speed">
+                <button type="button" class="pr-pill" data-speed="0.5" aria-pressed="false">0.5×</button>
+                <button type="button" class="pr-pill is-active" data-speed="1" aria-pressed="true">1×</button>
+                <button type="button" class="pr-pill" data-speed="2" aria-pressed="false">2×</button>
+                <button type="button" class="pr-pill" data-speed="4" aria-pressed="false">4×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pr-scrubber-row">
+            <span class="sw-mono sw-muted" id="replayFrameCounter">0 / 0</span>
+            <input
+              type="range"
+              id="replayScrubber"
+              class="pr-scrubber"
+              min="0"
+              max="0"
+              step="1"
+              value="0"
+              aria-label="Replay frame scrubber"
+              disabled
+            />
+            <span class="sw-mono sw-muted" id="replaySpeedReadout">1×</span>
+          </div>
+
+          <div class="pr-replay-frame-meta">
+            <span id="replayFrameLabel">Reconstructs blank → current cursor without altering live history.</span>
+            <span id="replayProgressPct">0%</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="pr-toast" role="status" aria-live="polite"></div>
+
+    <script src="../shared/nav.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

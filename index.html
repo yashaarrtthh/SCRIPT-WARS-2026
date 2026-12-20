@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCRIPT WARS 2026 — Engineering Command Suite</title>
+  <link rel="stylesheet" href="./shared/styles.css" />
+  <style>
+    .hero {
+      padding: 36px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero__eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+    }
+
+    .hero__title {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+    }
+
+    .hero__sub {
+      margin: 0;
+      max-width: 640px;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    .hero__stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      min-width: 112px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .stat__val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat__val--cyan { color: var(--accent-cyan); }
+    .stat__val--violet { color: var(--accent-violet); }
+
+    .stat__lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .card {
+      grid-column: span 4;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--ease), border-color var(--ease), background var(--ease);
+    }
+
+    .card--featured {
+      grid-column: span 8;
+      background:
+        linear-gradient(135deg, rgba(34, 211, 238, 0.07), rgba(167, 139, 250, 0.04) 55%, var(--bg-surface) 95%);
+      border-color: var(--accent-cyan-border);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .card--featured:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card__id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .card__title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+
+    .card--featured .card__title {
+      font-size: 26px;
+    }
+
+    .card__desc {
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      flex: 1;
+    }
+
+    .card__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .card__foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .card__cta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .spec-strip {
+      margin-top: 22px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .spec-strip__items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .spec-strip strong {
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 1060px) {
+      .card--featured { grid-column: span 12; }
+      .card { grid-column: span 6; }
+    }
+
+    @media (max-width: 680px) {
+      .card, .card--featured { grid-column: span 12; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sw-nav" data-challenge="home"></div>
+
+  <main class="sw-page">
+    <section class="hero">
+      <div>
+        <div class="hero__eyebrow">Operation Script Wars 2026 &middot; Pure Vanilla Web Stack</div>
+        <h1 class="hero__title">Five Systems. Zero Frameworks.</h1>
+        <p class="hero__sub">
+          Competition-grade implementations of all five Script Wars 2026 engineering challenges—built exclusively
+          with native HTML5, CSS3, ES6+ JavaScript, and browser APIs.
+        </p>
+      </div>
+      <div class="hero__stats" aria-label="Suite summary">
+        <div class="stat">
+          <div class="stat__val stat__val--cyan">1,000</div>
+          <div class="stat__lbl">Total Points</div>
+        </div>
+        <div class="stat">
+          <div class="stat__val">5</div>
+          <div class="stat__lbl">Challenges</div>
+        </div>
+        <div class="stat">
+          <div class="stat__val stat__val--violet">0</div>
+          <div class="stat__lbl">Dependencies</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Challenges">
+      <a class="card card--featured" href="./challenge-5/index.html">
+        <div class="card__top">
+          <span class="card__id">Challenge 05 &middot; Digital Logic</span>
+          <span class="sw-badge sw-badge--cyan">400 PTS</span>
+        </div>
+        <h2 class="card__title">GateCraft</h2>
+        <p class="card__desc">
+          Interactive digital logic simulator powered by an atomic double-buffered tick engine with zero recursive
+          evaluation. Wire AND, OR, NOT, XOR, Toggle, and LED nodes—including feedback-safe SR-Latches, clock
+          oscillators, schema-validated JSON import/export, presets, and local persistence.
+        </p>
+        <div class="card__tags">
+          <span class="tag">Double-Buffered Tick</span>
+          <span class="tag">SR-Latch Safe</span>
+          <span class="tag">Play / Pause / Step</span>
+          <span class="tag">JSON Validation</span>
+          <span class="tag">Presets</span>
+        </div>
+        <div class="card__foot">
+          <span class="sw-muted sw-mono">challenge-5/</span>
+          <span class="card__cta">Launch Simulator &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="./challenge-4/index.html">
+        <div class="card__top">
+          <span class="card__id">Challenge 04 &middot; Performance</span>
+          <span class="sw-badge sw-badge--violet">200 PTS</span>
+        </div>
+        <h2 class="card__title">LogStream 50K</h2>
+        <p class="card__desc">
+          High-throughput virtualized log viewer initialized with 50,000 structured records and streaming 25 logs/sec
+          while enforcing a strict ceiling of &le;60 <code>.log-row</code> DOM nodes at all times.
+        </p>
+        <div class="card__tags">
+          <span class="tag">&le;60 DOM Rows</span>
+          <span class="tag">25 logs/sec</span>
+          <span class="tag">Safe Highlight</span>
+          <span class="tag">Match Nav</span>
+        </div>
+        <div class="card__foot">
+          <span class="sw-muted sw-mono">challenge-4/</span>
+          <span class="card__cta">Launch Stream &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="./challenge-3/index.html">
+        <div class="card__top">
+          <span class="card__id">Challenge 03 &middot; Distributed UI</span>
+          <span class="sw-badge sw-badge--violet">200 PTS</span>
+        </div>
+        <h2 class="card__title">PortalTab</h2>
+        <p class="card__desc">
+          Cross-window physics engine coordinating two live browser windows over <code>BroadcastChannel</code> with
+          heartbeats, geometry sync, vertical coordinate translation, velocity preservation, and ACK deduplication.
+        </p>
+        <div class="card__tags">
+          <span class="tag">BroadcastChannel</span>
+          <span class="tag">ACK Handoff</span>
+          <span class="tag">Geometry Sync</span>
+          <span class="tag">Heartbeat</span>
+        </div>
+        <div class="card__foot">
+          <span class="sw-muted sw-mono">challenge-3/</span>
+          <span class="card__cta">Launch Portal &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="./challenge-1/index.html">
+        <div class="card__top">
+          <span class="card__id">Challenge 01 &middot; Authentication</span>
+          <span class="sw-badge">100 PTS</span>
+        </div>
+        <h2 class="card__title">CadenceLock</h2>
+        <p class="card__desc">
+          Keystroke-dynamics authentication capturing high-resolution dwell and flight intervals via
+          <code>performance.now()</code>. Three-attempt enrollment, deterministic scoring, paste &amp; repeat guards,
+          and Backspace-safe timing arrays.
+        </p>
+        <div class="card__tags">
+          <span class="tag">performance.now()</span>
+          <span class="tag">Dwell + Flight</span>
+          <span class="tag">Paste Block</span>
+          <span class="tag">Match Chart</span>
+        </div>
+        <div class="card__foot">
+          <span class="sw-muted sw-mono">challenge-1/</span>
+          <span class="card__cta">Launch Auth &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="./challenge-2/index.html">
+        <div class="card__top">
+          <span class="card__id">Challenge 02 &middot; Interaction</span>
+          <span class="sw-badge">100 PTS</span>
+        </div>
+        <h2 class="card__title">PixelReplay</h2>
+        <p class="card__desc">
+          16&times;16 pixel editor with gapless Pointer Events drag painting, transactional undo/redo (one drag = one
+          step), branching history timeline, and speed-controlled animated replay with exact cancel restoration.
+        </p>
+        <div class="card__tags">
+          <span class="tag">16&times;16 Grid</span>
+          <span class="tag">Transactional Undo</span>
+          <span class="tag">Branching Redo</span>
+          <span class="tag">0.5&times;–4&times; Replay</span>
+        </div>
+        <div class="card__foot">
+          <span class="sw-muted sw-mono">challenge-2/</span>
+          <span class="card__cta">Launch Canvas &rarr;</span>
+        </div>
+      </a>
+    </section>
+
+    <section class="sw-panel spec-strip" aria-label="Architecture summary">
+      <div class="spec-strip__items">
+        <span><strong>Stack:</strong> Vanilla HTML5 / CSS3 / ES6+ Modules</span>
+        <span><strong>Testing:</strong> Node built-in <code>node --test</code></span>
+        <span><strong>Storage:</strong> Native <code>localStorage</code></span>
+        <span><strong>Transport:</strong> Native <code>BroadcastChannel</code></span>
+      </div>
+      <span class="sw-badge sw-badge--ok">Ready &middot; Deadline 21 Dec 2026 00:00 IST</span>
+    </section>
+  </main>
+
+  <script src="./shared/nav.js"></script>
+</body>
+</html>

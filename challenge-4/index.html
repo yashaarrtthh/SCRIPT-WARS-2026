@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogStream 50K — Script Wars 2026</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="sw-nav" data-challenge="4"></div>
+
+  <main class="ls-app" id="logstream-app">
+    <!-- Live Telemetry Strip -->
+    <header class="ls-telemetry" aria-label="Log stream telemetry">
+      <div class="ls-brand">
+        <span class="ls-pulse" id="stream-pulse" aria-hidden="true"></span>
+        <h1 class="ls-title">LogStream 50K</h1>
+        <span class="ls-subtitle">Fixed-height virtualized pool &middot; 25 logs/s</span>
+      </div>
+
+      <div class="ls-metrics" role="status" aria-live="polite" aria-atomic="false">
+        <div class="ls-metric">
+          <span class="ls-metric__label">Total</span>
+          <span class="ls-metric__value" id="metric-total">0</span>
+        </div>
+        <div class="ls-metric">
+          <span class="ls-metric__label">Filtered</span>
+          <span class="ls-metric__value" id="metric-filtered">0</span>
+        </div>
+        <div class="ls-metric ls-metric--dom" id="metric-dom-wrap" title="Hard invariant: max 60 .log-row elements in DOM at all times">
+          <span class="ls-metric__label">DOM Pool</span>
+          <span class="ls-metric__value" id="metric-dom">0 / 60 .log-row</span>
+        </div>
+        <div class="ls-metric ls-metric--live" id="metric-rate-wrap">
+          <span class="ls-metric__label">Ingest</span>
+          <span class="ls-metric__value" id="metric-rate">25.0 /s</span>
+        </div>
+        <div class="ls-metric">
+          <span class="ls-metric__label">Render</span>
+          <span class="ls-metric__value" id="metric-render">0.00 ms</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search, Level Filters & Stream Controls -->
+    <section class="ls-toolbar" aria-label="Log stream controls">
+      <div class="ls-toolbar__row">
+        <div class="ls-search-group">
+          <div class="ls-search-wrap">
+            <span class="ls-search-icon" aria-hidden="true">&#8981;</span>
+            <input
+              type="text"
+              id="search-input"
+              class="ls-search-input"
+              placeholder="Search logs (press / to focus, Enter next, Shift+Enter prev)…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search logs"
+            />
+            <button
+              type="button"
+              id="search-clear"
+              class="ls-search-clear"
+              title="Clear search"
+              aria-label="Clear search"
+              hidden
+            >&times;</button>
+            <button
+              type="button"
+              id="regex-toggle"
+              class="ls-regex-btn"
+              title="Toggle regular expression mode"
+              aria-label="Toggle regular expression search"
+              aria-pressed="false"
+            >.*</button>
+          </div>
+
+          <div class="ls-match-nav">
+            <span class="ls-match-count is-zero" id="match-count" aria-live="polite">0 matches</span>
+            <button
+              type="button"
+              id="btn-prev-match"
+              class="sw-btn sw-btn--sm"
+              title="Previous match (Shift+Enter / Shift+F3)"
+              aria-label="Previous match"
+              disabled
+            >&uarr;</button>
+            <button
+              type="button"
+              id="btn-next-match"
+              class="sw-btn sw-btn--sm"
+              title="Next match (Enter / F3)"
+              aria-label="Next match"
+              disabled
+            >&darr;</button>
+          </div>
+
+          <label class="ls-filter-mode" title="When enabled, hide rows that do not match the active search query">
+            <input type="checkbox" id="filter-matches-only" />
+            <span>Only matches</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ls-toolbar__row">
+        <div class="ls-levels" role="group" aria-label="Filter by log level">
+          <button type="button" class="ls-level-pill is-active" data-level="DEBUG" aria-pressed="true">
+            <span>DEBUG</span>
+            <span class="ls-level-pill__count" id="count-DEBUG">0</span>
+          </button>
+          <button type="button" class="ls-level-pill is-active" data-level="INFO" aria-pressed="true">
+            <span>INFO</span>
+            <span class="ls-level-pill__count" id="count-INFO">0</span>
+          </button>
+          <button type="button" class="ls-level-pill is-active" data-level="WARN" aria-pressed="true">
+            <span>WARN</span>
+            <span class="ls-level-pill__count" id="count-WARN">0</span>
+          </button>
+          <button type="button" class="ls-level-pill is-active" data-level="ERROR" aria-pressed="true">
+            <span>ERROR</span>
+            <span class="ls-level-pill__count" id="count-ERROR">0</span>
+          </button>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-all-levels" title="Enable all log levels">All</button>
+        </div>
+
+        <div class="ls-controls">
+          <button type="button" class="sw-btn sw-btn--sm sw-btn--ok" id="btn-stream-toggle" aria-pressed="true">
+            Pause Stream
+          </button>
+          <button type="button" class="sw-btn sw-btn--sm sw-btn--primary" id="btn-autoscroll-toggle" aria-pressed="true">
+            Tail: ON
+          </button>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-jump-top" title="Jump to top (Home)">
+            Top <span class="ls-kbd">Home</span>
+          </button>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-jump-bottom" title="Jump to bottom (End)">
+            Bottom <span class="ls-kbd">End</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ls-search-error" id="search-error" role="alert" hidden></div>
+    </section>
+
+    <!-- Virtualized Log Viewport -->
+    <section class="ls-console" aria-label="Virtualized log console">
+      <div class="ls-header-row" aria-hidden="true">
+        <span class="col-idx" style="text-align:right">#ID</span>
+        <span>Time (UTC)</span>
+        <span style="text-align:center">Level</span>
+        <span>Service</span>
+        <span>Message</span>
+      </div>
+
+      <div
+        class="ls-viewport"
+        id="log-viewport"
+        tabindex="0"
+        role="log"
+        aria-label="Live log records"
+        aria-live="off"
+      >
+        <div class="ls-spacer" id="log-spacer">
+          <div class="ls-pool" id="log-pool"></div>
+        </div>
+      </div>
+
+      <div class="ls-empty" id="log-empty" hidden>
+        <span id="log-empty-text">No log records match the active filters.</span>
+        <button type="button" class="sw-btn sw-btn--sm sw-btn--primary" id="btn-reset-filters">Reset Filters</button>
+      </div>
+
+      <button type="button" class="ls-tail-pill" id="tail-pill" hidden>
+        <span id="tail-pill-text">New logs paused</span> &darr;
+      </button>
+    </section>
+
+    <!-- Selected Row Inspector -->
+    <aside class="ls-inspector" id="log-inspector" aria-label="Selected log detail" hidden>
+      <div class="ls-inspector__head">
+        <div class="ls-inspector__meta" id="inspector-meta"></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-copy-log">Copy JSON</button>
+          <button type="button" class="sw-btn sw-btn--sm" id="btn-close-inspector" aria-label="Close inspector">&times;</button>
+        </div>
+      </div>
+      <pre class="ls-inspector__msg" id="inspector-msg"></pre>
+    </aside>
+  </main>
+
+  <script src="../shared/nav.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
